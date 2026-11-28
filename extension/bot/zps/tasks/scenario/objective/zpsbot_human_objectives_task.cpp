@@ -7,6 +7,7 @@
 #include <bot/tasks_shared/bot_shared_collect_items.h>
 #include <bot/tasks_shared/bot_shared_escort_entity.h>
 #include <bot/tasks_shared/bot_shared_use_entity.h>
+#include <bot/tasks_shared/bot_shared_default_combat_tasks.h>
 #include "zpsbot_human_objectives_task.h"
 
 AITask<CZPSBot>* CZPSBotObjectiveFindItemTask::InitialNextTask(CZPSBot* bot)
@@ -188,7 +189,6 @@ bool CZPSBotObjectiveUseItemTask::IsPossible(CZPSBot* bot)
 
 TaskResult<CZPSBot> CZPSBotObjectiveUseItemTask::OnTaskStart(CZPSBot* bot, AITask<CZPSBot>* pastTask)
 {
-	m_usingItem = false;
 	return Continue();
 }
 
@@ -208,14 +208,18 @@ TaskResult<CZPSBot> CZPSBotObjectiveUseItemTask::OnTaskUpdate(CZPSBot* bot)
 		return Done("Use target is NULL!");
 	}
 
+	// this will check if the enemy is visible, in range and close enough to the bot.
+	if (CBotSharedSelfDefenseTask<CZPSBot, CZPSBotPathCost>::IsPossible(bot))
+	{
+		return SwitchTo(new CBotSharedSelfDefenseTask<CZPSBot, CZPSBotPathCost>, "Defending myself from an enemy!");
+	}
+
 	Vector eyePos = bot->GetEyeOrigin();
 	Vector center = UtilHelpers::getWorldSpaceCenter(entity);
 
 	// item_deliver use radius appears to be smaller than the default use radius
 	if ((eyePos - center).IsLengthLessThan((CBaseExtPlayer::PLAYER_USE_RADIUS * 0.7f)))
 	{
-		m_usingItem = true;
-
 		if (!IsItemEquipped(bot))
 		{
 			EquipRequiredItem(bot);
@@ -265,7 +269,22 @@ QueryAnswerType CZPSBotObjectiveUseItemTask::ShouldPickup(CBaseBot* me, CBaseEnt
 		return ANSWER_NO;
 	}
 
-	return m_usingItem ? ANSWER_UNDEFINED : ANSWER_NO;
+	if (m_nav.GetRemainingPathLength() <= CLOSE_TO_GOAL_RANGE)
+	{
+		return ANSWER_YES;
+	}
+
+	return ANSWER_UNDEFINED;
+}
+
+QueryAnswerType CZPSBotObjectiveUseItemTask::ShouldHurry(CBaseBot* me)
+{
+	if (m_nav.GetRemainingPathLength() <= CLOSE_TO_GOAL_RANGE)
+	{
+		return ANSWER_YES;
+	}
+
+	return ANSWER_UNDEFINED;
 }
 
 bool CZPSBotObjectiveUseItemTask::IsItemEquipped(CZPSBot* bot) const
@@ -471,6 +490,36 @@ TaskResult<CZPSBot> CZPSBotObjectiveDropItemTask::OnTaskUpdate(CZPSBot* bot)
 
 	m_nav.Update(bot);
 	return Continue();
+}
+
+QueryAnswerType CZPSBotObjectiveDropItemTask::ShouldAttack(CBaseBot* me, const CKnownEntity* them)
+{
+	if (m_nav.GetRemainingPathLength() <= CLOSE_TO_GOAL_RANGE)
+	{
+		return QueryAnswerType::ANSWER_NO;
+	}
+
+	return QueryAnswerType::ANSWER_UNDEFINED;
+}
+
+QueryAnswerType CZPSBotObjectiveDropItemTask::ShouldHurry(CBaseBot* me)
+{
+	if (m_nav.GetRemainingPathLength() <= CLOSE_TO_GOAL_RANGE)
+	{
+		return QueryAnswerType::ANSWER_YES;
+	}
+
+	return QueryAnswerType::ANSWER_UNDEFINED;
+}
+
+QueryAnswerType CZPSBotObjectiveDropItemTask::ShouldSwitchToWeapon(CBaseBot* me, const CBotWeapon* weapon)
+{
+	if (m_nav.GetRemainingPathLength() <= CLOSE_TO_GOAL_RANGE)
+	{
+		return QueryAnswerType::ANSWER_NO;
+	}
+
+	return QueryAnswerType::ANSWER_UNDEFINED;
 }
 
 bool CZPSBotObjectiveDropItemTask::OwnsRequiredItem(CZPSBot* bot) const

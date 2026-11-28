@@ -12,6 +12,7 @@ public:
 
 	const ZPSWeaponInfo* GetZPSWeaponInfo() const;
 	bool IsItemGenericOfID(const std::string& id) const;
+	bool CanBeDropped(const CBaseBot* owner) const override;
 };
 
 #endif // !__NAVBOT_ZPSBOT_WEAPON_H_

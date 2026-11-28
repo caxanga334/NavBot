@@ -12,6 +12,8 @@
 #include <sdkports/sdk_timers.h>
 #include "nav.h"
 
+class CBaseBot;
+
 /**
  * @brief Class for representing a nav mesh elevator
  */
@@ -64,10 +66,11 @@ public:
 		ElevatorFloor() :
 			floor_position(0.0f, 0.0f, 0.0f), wait_position(0.0f, 0.0f, 0.0f)
 		{
-			floor_area = static_cast<unsigned int>(0U);
+			floor_area = 0U;
 			is_here = false;
 			shootable_button = false;
 			toggle_state = -1;
+			max_riders = 1;
 		}
 
 		ElevatorFloor(CNavArea* area) :
@@ -77,6 +80,7 @@ public:
 			is_here = false;
 			shootable_button = false;
 			toggle_state = -1;
+			max_riders = 1;
 		}
 
 		void ConvertAreaIDToPointer();
@@ -101,6 +105,7 @@ public:
 
 		/* Runtime Data */
 		bool is_here; // elevator is at this floor
+		int max_riders; // maximum number of bots that can ride on this floor
 	};
 
 	unsigned int GetID() const { return m_id; }
@@ -171,6 +176,28 @@ public:
 	void SetFloorPosition(CNavArea* area, const Vector& position);
 	void SetFloorShootableButton(CNavArea* area);
 
+	// Returns true if a bot is operating this elevator
+	bool HasOperator() const;
+	/**
+	 * @brief Remembers the given bot is operating this elevator
+	 * @param bot Bot operating the elevator
+	 * @param duration How long to keep marked as operating the elevator
+	 */
+	bool IsOperator(const CBaseBot* bot) const { return HasOperator() && m_operatorBot == bot; }
+	void OperateElevator(const CBaseBot* bot, float duration = 5.0f) const;
+	// Retursn the number of bots currently riding the elevator
+	int GetNumRiders() const { return m_numRiders; }
+	// Adds a rider
+	void AddRider() const { m_numRiders++; }
+	// Removes a rider
+	void RemoveRider() const { m_numRiders--; if (m_numRiders < 0) { m_numRiders = 0; } }
+	// Resets elevator non saved data
+	void ResetElevator(float duration) const { m_resetTimer.Start(duration); }
+	// Starts the wait for rider timer
+	void WaitForRider(float waitTime) const { m_waitForRidersTimer.Start(waitTime); }
+	// Returns true if the elevator is waiting for bots to enter the elevator
+	bool IsWaitingForRiders() const { return !m_waitForRidersTimer.IsElapsed(); }
+
 protected:
 	static constexpr auto SCREENTEXT_BASE_X = 0.22f;
 	static constexpr auto SCREENTEXT_BASE_Y = 0.22f;
@@ -179,6 +206,9 @@ protected:
 
 	static inline Vector waitpos_min{ -12.0f, -12.0f, 0.0f };
 	static inline Vector waitpos_max{ 12.0f, 12.0f, 32.0f };
+
+	// Called to reset the elevator's run time data. (Invoked on round restarts and when the reset timer elapses)
+	virtual void ResetData();
 
 private:
 	friend class CNavMesh;
@@ -193,6 +223,13 @@ private:
 	int* m_toggle_state; // Entity toggle state
 	bool* m_bLocked; // Door locked?
 	float* m_doorSpeed; // Door speed (m_flSpeed)
+
+	mutable CHandle<CBaseEntity> m_operator; // bot operating this elevator
+	mutable const CBaseBot* m_operatorBot; // bot ptr
+	mutable CountdownTimer m_operateTimer; // timer to auto clear the operator
+	mutable int m_numRiders; // bots riding the elevator
+	mutable CountdownTimer m_waitForRidersTimer;
+	mutable CountdownTimer m_resetTimer;
 };
 
 extern ConVar sm_nav_elevator_edit;

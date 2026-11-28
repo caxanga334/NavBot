@@ -296,9 +296,9 @@ public:
 
 			const WeaponInfo* info = weaponptr->GetWeaponInfo();
 
-			if (!info->CanBeDropped()) { continue; }
-
 			if (!allowObjctiveItems && info->IsObjectiveItem()) { continue; }
+
+			if (!weaponptr->CanBeDropped(bot)) { continue; }
 
 			if (weaponptr->IsOutOfAmmo(bot))
 			{

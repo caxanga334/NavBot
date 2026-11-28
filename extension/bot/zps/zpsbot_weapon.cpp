@@ -29,3 +29,16 @@ bool CZPSBotWeapon::IsItemGenericOfID(const std::string& id) const
 
 	return false;
 }
+
+bool CZPSBotWeapon::CanBeDropped(const CBaseBot* owner) const
+{
+	bool* noswitch = entprops->GetPointerToEntData<bool>(GetEntity(), Prop_Data, "m_bDropOnSwitch");
+
+	// item_deliver's "noswitch" property
+	if (noswitch != nullptr && *noswitch == true)
+	{
+		return false;
+	}
+
+	return CBotWeapon::CanBeDropped(owner);
+}

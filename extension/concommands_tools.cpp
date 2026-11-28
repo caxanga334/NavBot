@@ -1285,7 +1285,8 @@ CON_COMMAND_F(sm_navbot_tool_dump_teams, "Dump information about teams.", FCVAR_
 	auto func = [](int index, edict_t* edict, CBaseEntity* entity) {
 		if (entity && edict)
 		{
-			if (UtilHelpers::HasDataTable(edict->GetIServerEntity()->GetNetworkable()->GetServerClass()->m_pTable, "DT_Team"))
+			if (UtilHelpers::HasDataTable(edict->GetIServerEntity()->GetNetworkable()->GetServerClass()->m_pTable, "DT_Team") ||
+				(entprops->HasEntProp(entity, Prop_Send, "m_iTeamNum") && entprops->HasEntProp(entity, Prop_Send, "m_szTeamname")))
 			{
 				int team = -1;
 				entprops->GetEntProp(entity, Prop_Send, "m_iTeamNum", team);

@@ -24,7 +24,6 @@ class CZPSBotObjectiveUseItemTask : public AITask<CZPSBot>
 public:
 	CZPSBotObjectiveUseItemTask()
 	{
-		m_usingItem = false;
 	}
 
 	static bool IsPossible(CZPSBot* bot);
@@ -33,20 +32,19 @@ public:
 	TaskResult<CZPSBot> OnTaskUpdate(CZPSBot* bot) override;
 
 	QueryAnswerType ShouldPickup(CBaseBot* me, CBaseEntity* item) override;
-	// Don't attack enemies if we're using the item
-	QueryAnswerType ShouldAttack(CBaseBot* me, const CKnownEntity* them) override { return m_usingItem ? ANSWER_NO : ANSWER_YES; }
-	QueryAnswerType ShouldHurry(CBaseBot* me) override { return m_usingItem ? ANSWER_YES : ANSWER_UNDEFINED; }
-	QueryAnswerType ShouldSwitchToWeapon(CBaseBot* me, const CBotWeapon* weapon) override { return m_usingItem ? ANSWER_NO : ANSWER_UNDEFINED; }
+	QueryAnswerType ShouldAttack(CBaseBot* me, const CKnownEntity* them) override { return ANSWER_NO; }
+	QueryAnswerType ShouldHurry(CBaseBot* me) override;
+	QueryAnswerType ShouldSwitchToWeapon(CBaseBot* me, const CBotWeapon* weapon) override { return ANSWER_NO; }
 
 	const char* GetName() const override { return "ObjectiveUseItem"; }
 
 private:
 	CMeshNavigator m_nav;
-	bool m_usingItem;
 	CountdownTimer m_switchDelay;
 
 	bool IsItemEquipped(CZPSBot* bot) const;
 	void EquipRequiredItem(CZPSBot* bot);
+	static constexpr float CLOSE_TO_GOAL_RANGE = 512.0f;
 };
 
 class CZPSBotObjectiveFollowItemCarrierTask : public AITask<CZPSBot>
@@ -80,6 +78,10 @@ public:
 
 	TaskResult<CZPSBot> OnTaskUpdate(CZPSBot* bot) override;
 
+	QueryAnswerType ShouldAttack(CBaseBot* me, const CKnownEntity* them) override;
+	QueryAnswerType ShouldHurry(CBaseBot* me) override;
+	QueryAnswerType ShouldSwitchToWeapon(CBaseBot* me, const CBotWeapon* weapon) override;
+
 	const char* GetName() const override { return "ObjectiveDropItem"; }
 
 private:
@@ -89,6 +91,8 @@ private:
 	bool OwnsRequiredItem(CZPSBot* bot) const;
 	bool IsItemEquipped(CZPSBot* bot) const;
 	void EquipRequiredItem(CZPSBot* bot);
+
+	static constexpr float CLOSE_TO_GOAL_RANGE = 512.0f;
 };
 
 class CZPSBotObjectiveUseEntity : public CBotSharedUseEntityTask<CZPSBot, CZPSBotPathCost>

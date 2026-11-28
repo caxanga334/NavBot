@@ -52,23 +52,25 @@ Use `-2` to remove team restrictions.
 
 If the elevator is automatic (activated when you enter it), use `sm_nav_elevator_toggle_type` to toggle between manual/automatic type.
 
+# Elevator Floors
+
+Elevator floors are attached to a nav area.    
+
 ## Adding Floors
 
-To create a new floor, create a nav area inside the elevator, then mark it (with `sm_nav_mark`) and run the command `sm_nav_elevator_add_floor` to create a new floor.
+To create a new floor to the currently selected elevator, mark a nav area with the `sm_nav_mark` command and run `sm_nav_elevator_add_floor`.    
+It's important that the nav area is contained inside the elevator.    
 
 ## Assigning a Call Button
 
-The call button is the button the bot needs to press in order to call the elevator to the floor the bot is currently at.
-
+The call button is the button the bot needs to press in order to call the elevator to the floor the bot is currently at.    
 To assign a button, use `sm_nav_elevator_set_floor_call_button <entity index>`.
 
 ## Assigning a Use Button
 
-The use button is the button the bot needs to press in order to active the elevator.
-
-Each floor should have one assigned unless it's an exit only floor (the elevator stops and then automatically returns).
-
-To assign a button, use `sm_nav_elevator_set_floor_use_button <entity index>`.
+The use button is the button the bot needs to press in order to active the elevator.    
+**Each floor should have one assigned** unless it's an exit only floor (the elevator stops and then automatically returns).    
+To assign a button, use `sm_nav_elevator_set_floor_use_button <entity index>`.    
 
 ## Toggle Useable/Shootable Button
 
@@ -88,21 +90,25 @@ To set the wait position, use `sm_nav_elevator_set_floor_wait_position`. Your cu
 
 ## Setting The Floor Position
 
-The floor position is the position used to detect the elevator. It's only required for elevators that doesn't have a toggle state (see elevator types).
+Sets the position used to detect the elevator presence.    
+The elevator is detected to be on this floor if the distance between this position and the elevator entity world space center is less than the detection distance (set by `sm_nav_elevator_set_floor_detection_distance`).    
+There are three options for setting the position.    
 
-To set the floor detection position, use `sm_nav_elevator_set_floor_position`. Your current position will be used.
+| Option | Description |
+|:---:|:---:|
+| origin | Sets the position to the listen server host position. |
+| crosshair | Casts a line raycast from the listen server host eye position and angles, then uses the hit position for the floor position. |
+| center | Uses the current floor nav area's center position. |
+
+Usage: `sm_nav_elevator_set_floor_position <method>`    
 
 ## Setting The Floor Toggle State
 
-Some elevator types have toggle states (func_door, func_movelinear).
-
-For these elevators, the floor detection checks the elevator's current toggle state.
-
-To assign a toggle state value to a floor, use `sm_nav_elevator_set_floor_toggle_state <state>`.
-
-There are only two valid states: 0 and 1.
-
-A `Elevator is here!` text should appear on the floor the elevator is. If it does not appear then the current toggle state doesn't match the floor toggle state.
+Some elevator types have toggle states (func_door).
+For these elevators, the floor detection checks the elevator's current toggle state.    
+To assign a toggle state value to a floor, use `sm_nav_elevator_set_floor_toggle_state <state>`.    
+There are only two valid states: 0 and 1.    
+A `Elevator is here!` text should appear on the floor the elevator is. If it does not appear then the current toggle state doesn't match the floor toggle state.    
 
 ## Deleting Floors
 
@@ -122,3 +128,9 @@ The elevator type is show on the screen for the currently selected elevator.
 | 3 | func_movelinear Elevator |
 | 4 | func_tracktrain Elevator |
 | 5 | func_elevator Elevator |
+
+# Notes
+
+- Do not make elevator areas transient. The navigator requires both the entrance and exit nav areas to be unblocked to use the elevator.
+- Elevators with doors may be auto blocked, use the no auto blocker attributes to unblock them.
+

@@ -109,6 +109,12 @@ public:
 	 * @return True if yes, false otherwise.
 	 */
 	bool IsWeaponOfType(const char* classname, int econindex) const;
+	/**
+	 * @brief Queries if this weapon can be dropped.
+	 * @param owner Bot that owns this weapon, in case a game specific condition requires access to the player's entity.
+	 * @return True if the weapon can be dropped, false otherwise.
+	 */
+	virtual bool CanBeDropped(const CBaseBot* owner) const;
 protected:
 	const WeaponInfo* m_info;
 

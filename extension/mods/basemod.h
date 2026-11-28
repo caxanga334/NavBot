@@ -19,7 +19,7 @@ class CNavMesh;
 class CBaseBot;
 class ExtModLoader;
 class CConCommandArgs;
-class CKnownThreat;
+class CKnownEntity;
 
 // Base game mod class
 class CBaseMod : public CEventListenerHelper

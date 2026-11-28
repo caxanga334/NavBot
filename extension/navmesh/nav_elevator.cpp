@@ -18,6 +18,9 @@ CNavElevator::CNavElevator()
 	m_toggle_state = nullptr;
 	m_bLocked = nullptr;
 	m_doorSpeed = nullptr;
+	m_operator = nullptr;
+	m_operatorBot = nullptr;
+	m_numRiders = 0;
 }
 
 CNavElevator::~CNavElevator()
@@ -43,6 +46,11 @@ void CNavElevator::Update()
 	}
 
 	DetectCurrentFloor();
+
+	if (m_resetTimer.HasStarted() && m_resetTimer.IsElapsed())
+	{
+		ResetData();
+	}
 }
 
 void CNavElevator::OnRoundRestart()
@@ -66,6 +74,8 @@ void CNavElevator::OnRoundRestart()
 			floor.call_button.SearchForEntity();
 		}
 	}
+
+	ResetData();
 }
 
 bool CNavElevator::IsBlocked(int teamID) const
@@ -487,10 +497,30 @@ void CNavElevator::SetFloorShootableButton(CNavArea* area)
 	}
 }
 
+bool CNavElevator::HasOperator() const
+{
+	if (!m_operateTimer.IsElapsed())
+	{
+		return m_operator.Get() != nullptr;
+	}
+
+	return false;
+}
+
+void CNavElevator::OperateElevator(const CBaseBot* bot, float duration) const
+{
+	if (!HasOperator())
+	{
+		m_operatorBot = bot;
+		m_operator = bot->GetEntity();
+		m_operateTimer.Start(duration);
+	}
+}
+
 void CNavElevator::DetectCurrentFloor()
 {
 	// for doors and move linear entities, use toggle state
-	if (m_type == ElevatorType::DOOR || m_type == ElevatorType::MOVELINEAR)
+	if (m_type == ElevatorType::DOOR /* || m_type == ElevatorType::MOVELINEAR  DISABLED! MOVELINEAR DOESN'T MAKE USE OF THE TOGGLE STATE VARIABLE */)
 	{
 		int ts = *m_toggle_state;
 
@@ -521,6 +551,16 @@ void CNavElevator::DetectCurrentFloor()
 			}
 		}
 	}
+}
+
+void CNavElevator::ResetData()
+{
+	m_operator = nullptr;
+	m_operatorBot = nullptr;
+	m_operateTimer.Invalidate();
+	m_numRiders = 0;
+	m_resetTimer.Invalidate();
+	m_waitForRidersTimer.Invalidate();
 }
 
 void CNavElevator::ElevatorEntity::Save(std::fstream& filestream, uint32_t version)
@@ -690,6 +730,11 @@ void CNavElevator::ElevatorFloor::ConvertAreaIDToPointer()
 	unsigned int id = std::get<unsigned int>(this->floor_area);
 	CNavArea* area = TheNavMesh->GetNavAreaByID(id);
 	this->floor_area = area;
+
+	if (area == nullptr)
+	{
+		smutils->LogError(myself, "Nav Elevator: Failed to convert nav area ID #%u to a nav area object!", id);
+	}
 }
 
 void CNavElevator::ElevatorFloor::Save(std::fstream& filestream, uint32_t version)
@@ -724,6 +769,17 @@ void CNavElevator::ElevatorFloor::PostLoad()
 	this->use_button.PostLoad();
 	this->call_button.PostLoad();
 	this->ConvertAreaIDToPointer();
+
+	CNavArea* area = this->GetArea();
+
+	if (area == nullptr)
+	{
+		return;
+	}
+
+	float size = area->GetSizeX() >= area->GetSizeY() ? area->GetSizeX() : area->GetSizeY();
+	this->max_riders = static_cast<int>(std::ceil(size / (navgenparams->half_human_width * 2.0f)));
+	this->max_riders = std::max(this->max_riders, 1);
 }
 
 float CNavElevator::ElevatorFloor::GetDistanceTo(const ElevatorFloor* other) const

@@ -216,11 +216,13 @@ public:
 	enum ElevatorState : int
 	{
 		NOT_USING_ELEVATOR = 0, // not using an elevator
+		WAIT_ELEVATOR_FULL, // elevator hit max bot capacity, wait
 		MOVE_TO_WAIT_POS, // moving to wait position
 		CALL_ELEVATOR, // call the elevator if needed
 		WAIT_FOR_ELEVATOR, // waiting for the elevator to arrive on this floor
 		ENTER_ELEVATOR, // enter the elevator
 		OPERATE_ELEVATOR, // operate the elevator
+		WAIT_FOR_RIDERS, // wait for more bots to enter the elevator
 		RIDE_ELEVATOR, // wait for the elevator to move
 		EXIT_ELEVATOR, // move out of the elevator
 
@@ -751,14 +753,11 @@ protected:
 	virtual void ElevatorUpdate();
 	virtual void ObstacleBreakUpdate();
 
-	void CleanUpElevator()
-	{
-		m_elevator = nullptr;
-		m_fromFloor = nullptr;
-		m_toFloor = nullptr;
-		m_elevatorTimeout.Invalidate();
-		SetDesiredSpeed(GetRunSpeed());
-	}
+	/**
+	 * @brief Resets the use elevator variables.
+	 * @param oldState The elevator use state the bot was in.
+	 */
+	void CleanUpElevator(ElevatorState oldState);
 
 	// Bot has completed a jump
 	void OnJumpComplete();
@@ -839,11 +838,13 @@ private:
 
 	/* Elevator FSM */
 
+	ElevatorState EState_WaitElevatorFull();
 	ElevatorState EState_MoveToWaitPosition();
 	ElevatorState EState_CallElevator();
 	ElevatorState EState_WaitForElevator();
 	ElevatorState EState_EnterElevator();
 	ElevatorState EState_OperateElevator();
+	ElevatorState EState_WaitForRiders();
 	ElevatorState EState_RideElevator();
 	ElevatorState EState_ExitElevator();
 

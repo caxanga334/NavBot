@@ -332,12 +332,50 @@ CON_COMMAND_F(sm_nav_elevator_set_floor_wait_position, "Sets the position bots w
 
 CON_COMMAND_F(sm_nav_elevator_set_floor_position, "Sets the position used for detecting if the elevator is at this floor.", FCVAR_CHEAT)
 {
+	DECLARE_COMMAND_ARGS;
+
+	if (args.ArgC() < 2)
+	{
+		META_CONPRINT("[SM] Usage: sm_nav_elevator_set_floor_position <method>\n");
+		META_CONPRINT("Valid methods: origin (uses your position), crosshair (position you're aiming at), center (marked nav area center)\n");
+		return;
+	}
+
 	NAVELEV_VALIDMARKEDFLOOR;
 
-	edict_t* host = gamehelpers->EdictOfIndex(1);
-	const Vector& origin = host->GetCollideable()->GetCollisionOrigin();
+	CBaseExtPlayer* host = extmanager->GetListenServerHost();
+	const char* szmethod = args[1];
 
-	selected->SetFloorPosition(area, origin);
+	Vector pos;
+
+
+	if (ke::StrCaseCmp(szmethod, "origin") == 0)
+	{
+		pos = host->GetAbsOrigin();
+	}
+	else if (ke::StrCaseCmp(szmethod, "crosshair") == 0)
+	{
+		Vector forward;
+		Vector eyepos = host->GetEyeOrigin();
+		host->EyeVectors(&forward);
+		Vector endpos = eyepos + (forward * 8192.0f);
+		trace::CTraceFilterSimple filter(host->GetEntity(), COLLISION_GROUP_NONE);
+		trace_t tr;
+		trace::line(eyepos, endpos, MASK_PLAYERSOLID, &filter, tr);
+		pos = tr.endpos;
+		NDebugOverlay::Line(eyepos, tr.endpos, 255, 255, 0, true, 15.0f);
+	}
+	else if (ke::StrCaseCmp(szmethod, "center") == 0)
+	{
+		pos = area->GetCenter();
+	}
+	else
+	{
+		META_CONPRINTF("Command error: Unknown method \"%s\"! \n", szmethod);
+		return;
+	}
+
+	selected->SetFloorPosition(area, pos);
 	TheNavMesh->PlayEditSound(CNavMesh::EditSoundType::SOUND_GENERIC_SUCCESS);
 }
 

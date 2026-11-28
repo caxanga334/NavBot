@@ -379,6 +379,18 @@ bool CBotWeapon::IsWeaponOfType(const char* classname, int econindex) const
 	return false;
 }
 
+bool CBotWeapon::CanBeDropped(const CBaseBot* owner) const
+{
+	const WeaponInfo* info = GetWeaponInfo();
+
+	if (!info->CanBeDropped())
+	{
+		return false;
+	}
+
+	return true;
+}
+
 float CBotWeapon::GetCustomAmmo(const CBaseBot* owner) const
 {
 	const WeaponEntityProperty& prop = GetWeaponInfo()->GetCustomAmmoProperty();
