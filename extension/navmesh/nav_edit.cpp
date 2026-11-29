@@ -76,7 +76,7 @@ static int GetGridSize( bool forceGrid = false )
 	}
 
 	int snapVal = sm_nav_snap_to_grid.GetInt();
-	if ( forceGrid && snapVal != 0 )
+	if ( forceGrid && snapVal == 0 )
 	{
 		snapVal = 1;
 	}
@@ -108,7 +108,7 @@ static int GetGridSize( bool forceGrid = false )
 Vector CNavMesh::SnapToGrid( const Vector& in, bool snapX, bool snapY, bool forceGrid ) const
 {
 	int scale = GetGridSize( forceGrid );
-	if ( !scale )
+	if ( scale == 0 )
 	{
 		return in;
 	}
@@ -131,8 +131,14 @@ Vector CNavMesh::SnapToGrid( const Vector& in, bool snapX, bool snapY, bool forc
 //--------------------------------------------------------------------------------------------------------------
 float CNavMesh::SnapToGrid( float x, bool forceGrid ) const
 {
-	int scale = GetGridSize( forceGrid );
-	return scale != 0 ? RoundToUnits( x, scale ) : x;
+	int scale = GetGridSize(forceGrid);
+
+	if (scale == 0)
+	{
+		return x;
+	}
+
+	return RoundToUnits(x, scale);
 }
 
 
