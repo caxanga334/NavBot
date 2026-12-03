@@ -77,6 +77,6 @@
 #define SMEXT_ENABLE_USERMSGS
 #define SMEXT_ENABLE_TRANSLATOR
 #define SMEXT_ENABLE_ROOTCONSOLEMENU
-#define SMEXT_DISABLE_STDCPP_OVERLOADS
+// #define SMEXT_DISABLE_STDCPP_OVERLOADS // appears to break linking in github CI, local passes for some reason
 
 #endif // _INCLUDE_SOURCEMOD_EXTENSION_CONFIG_H_
