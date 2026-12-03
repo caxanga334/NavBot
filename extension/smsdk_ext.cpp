@@ -484,30 +484,33 @@ bool SDKExtension::SDK_OnMetamodPauseChange(bool paused, char *error, size_t max
 
 #endif
 
+#ifndef SMEXT_DISABLE_STDCPP_OVERLOADS
 /* Overload a few things to prevent libstdc++ linking */
 #if defined __linux__ || defined __APPLE__
 extern "C" void __cxa_pure_virtual(void)
 {
 }
 
-void *operator new(size_t size)
+void* operator new(size_t size)
 {
 	return malloc(size);
 }
 
-void *operator new[](size_t size) 
+void* operator new[](size_t size)
 {
 	return malloc(size);
 }
 
-void operator delete(void *ptr) 
+void operator delete(void* ptr)
 {
 	free(ptr);
 }
 
-void operator delete[](void * ptr)
+void operator delete[](void* ptr)
 {
 	free(ptr);
 }
 #endif
+
+#endif // !SMEXT_DISABLE_STDCPP_OVERLOADS
 

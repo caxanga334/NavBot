@@ -170,8 +170,8 @@ class ExtensionConfig(object):
       if cxx.version < 'gcc-13':
         raise Exception('Only GCC versions 13 or later are supported, full C++20 support is required.')
     elif cxx.family == 'clang':
-      if cxx.version < 'clang-17':
-        raise Exception('Only clang versions 17 or later are supported, full C++20 support is required.')
+      if cxx.version < 'clang-18':
+        raise Exception('Only clang versions 18 or later are supported, full C++20 support is required.')
 
     if cxx.like('gcc'):
       self.configure_gcc(cxx)
@@ -210,7 +210,7 @@ class ExtensionConfig(object):
       '_snprintf=snprintf',
       '_vsnprintf=vsnprintf',
       'HAVE_STDINT_H',
-      'GNUC',
+      'GNUC'
     ]
     cxx.cflags += [
       '-pipe',
@@ -222,7 +222,7 @@ class ExtensionConfig(object):
       '-Wno-array-bounds',
       '-Wno-unknown-pragmas',
       '-Wno-dangling-else',
-      '-fvisibility=hidden',
+      '-fvisibility=hidden'
     ]
 
     cxx.cxxflags += [
@@ -236,7 +236,7 @@ class ExtensionConfig(object):
       '-Wno-varargs',
       '-Wno-expansion-to-defined',
       '-fvisibility-inlines-hidden',
-      '-std=c++20',
+      '-std=c++20'
     ]
 
     
@@ -252,6 +252,8 @@ class ExtensionConfig(object):
       cxx.cxxflags += [
         '-Wno-implicit-exception-spec-mismatch',
         '-Wno-inconsistent-missing-override',
+        # Required for SM (Clang 18+ only)
+        '-fvisibility-global-new-delete=force-hidden'
       ]
   
       if cxx.version >= 'clang-20.0':
@@ -388,6 +390,9 @@ class ExtensionConfig(object):
     if cxx.like('msvc'):
       cxx.cflags += ['/GL']
       cxx.linkflags += ['/LTCG']
+    elif cxx.like('clang'):
+      cxx.cflags += [ '-flto=full', '-fwhole-program-vtables' ]
+      cxx.linkflags += ['-flto=full']
     elif cxx.like('gcc'):
       cxx.cflags += ['-flto']
       cxx.linkflags += ['-flto']

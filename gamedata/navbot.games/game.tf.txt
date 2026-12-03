@@ -14,7 +14,7 @@
 			"NavGenerationWalkableNamedEnts" "spawn_boss_alt,spawn_purgatory,spawn_loot,spawn_loot_red,spawn_loot_blue"
 
 			/* Nav Mesh generation parameters */
-			"NavGen_StepSize"				"25.0"
+			"NavGen_StepSize"				"20.0"
 			"NavGen_JumpHeight"				"41.8"
 			"NavGen_JumpCrouchHeight"		"72.0"
 			"NavGen_StepHeight"				"18.0"

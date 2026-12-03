@@ -55,7 +55,8 @@
 			"NavEdit_GenericDenied"		"buttons\combine_button_locked.wav"
 
 			/* Nav Mesh generation parameters */
-			"NavGen_StepSize"				"25.0"
+			/* Experimental: Original valve code uses 25, changing to 15 improves generation for mods with HL2 hull size */
+			"NavGen_StepSize"				"15.0"
 			"NavGen_JumpHeight"				"41.8"
 			"NavGen_JumpCrouchHeight"		"64.0"
 			"NavGen_StepHeight"				"18.0"
@@ -66,7 +67,7 @@
 			"NavGen_HumanCrouchHeight"		"55.0"
 			"NavGen_HumanEyeHeight"			"62.0"
 			"NavGen_HumanCrouchEyeHeight"	"37.0"
-			"NavGen_MaxJumpOverGapLength"	"300.0"
+			"NavGen_MaxJumpOverGapLength"	"250.0"
 
 			"NavImport_Supported" "false"
 			/* Value of the MAX_NAV_TEAMS constant */

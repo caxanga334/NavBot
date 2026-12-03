@@ -4,14 +4,6 @@
 	{
 		"Keys"
 		{
-			/* Nav Mesh generation parameters */
-			"NavGen_StepSize"				"20.0"
-			"NavGen_JumpHeight"				"41.8"
-			"NavGen_JumpCrouchHeight"		"56.0"
-			"NavGen_StepHeight"				"18.0"
-			"NavGen_DeathDropHeight"		"400.0"
-			"NavGen_ClimbUpHeight"			"128.0"
-			"NavGen_HalfHumanWidth"			"16.0"
 			"NavGen_HumanHeight"			"72.0"
 			"NavGen_HumanCrouchHeight"		"60.0"
 			"NavGen_HumanEyeHeight"			"64.0"
