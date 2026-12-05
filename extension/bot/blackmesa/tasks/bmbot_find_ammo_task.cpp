@@ -74,8 +74,9 @@ TaskResult<CBlackMesaBot> CBlackMesaBotFindAmmoTask::OnTaskUpdate(CBlackMesaBot*
 	{
 		CBlackMesaBotPathCost cost(bot);
 		
-		if (!m_nav.ComputePathToPosition(bot, m_goal, cost))
+		if (!m_nav.ComputePathToPosition(bot, m_goal, cost) && m_counter.Increase())
 		{
+			bot->GetMovementInterface()->AddEntityToIgnoreList(m_item.Get(), modsettings->GetIgnoreFailedItemsTime());
 			return Done("Failed to find a path to the ammo entity!");
 		}
 
@@ -85,6 +86,34 @@ TaskResult<CBlackMesaBot> CBlackMesaBotFindAmmoTask::OnTaskUpdate(CBlackMesaBot*
 	m_nav.Update(bot);
 
 	return Continue();
+}
+
+TaskEventResponseResult<CBlackMesaBot> CBlackMesaBotFindAmmoTask::OnStuck(CBlackMesaBot* bot)
+{
+	if (m_counter.Increase())
+	{
+		bot->GetMovementInterface()->AddEntityToIgnoreList(m_item.Get(), modsettings->GetIgnoreFailedItemsTime());
+		return TryDone(PRIORITY_HIGH, "Got stuck!");
+	}
+
+	return TryToMaintain(PRIORITY_LOW);
+}
+
+TaskEventResponseResult<CBlackMesaBot> CBlackMesaBotFindAmmoTask::OnUnstuck(CBlackMesaBot* bot)
+{
+	m_counter.Decrease();
+	return TryToMaintain(PRIORITY_LOW);
+}
+
+TaskEventResponseResult<CBlackMesaBot> CBlackMesaBotFindAmmoTask::OnMoveToFailure(CBlackMesaBot* bot, CPath* path, IEventListener::MovementFailureType reason)
+{
+	if (m_counter.Increase())
+	{
+		bot->GetMovementInterface()->AddEntityToIgnoreList(m_item.Get(), modsettings->GetIgnoreFailedItemsTime());
+		return TryDone(PRIORITY_HIGH, "Path to item failed!");
+	}
+
+	return TryToMaintain(PRIORITY_LOW);
 }
 
 bool CBlackMesaBotFindAmmoTask::IsItemValid(CBaseEntity* item)

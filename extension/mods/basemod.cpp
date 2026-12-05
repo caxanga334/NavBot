@@ -42,6 +42,7 @@ CBaseMod::CBaseMod() :
 
 CBaseMod::~CBaseMod()
 {
+	modsettings = nullptr;
 }
 
 void CBaseMod::InvokePostInit()
@@ -113,6 +114,7 @@ void CBaseMod::OnMapStart()
 
 	m_modsettings.reset(CreateModSettings());
 	m_modsettings->ParseConfigFile();
+	modsettings = m_modsettings.get(); // update the global singleton
 
 	for (auto& sbm : m_teamsharedmemory)
 	{

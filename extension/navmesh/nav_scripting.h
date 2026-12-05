@@ -91,6 +91,8 @@ namespace navscripting
 			TYPE_ENTITY_VISIBLE,
 			TYPE_TRACEHULL_SOLIDWORLD,
 			TYPE_BASETOGGLE_POSITION,
+			TYPE_PROPDOOR_STATE,
+			TYPE_DOOR_OPEN,
 
 			MAX_TOGGLE_TYPES
 		};
@@ -191,6 +193,8 @@ namespace navscripting
 		bool TestCondition_EntityVisible() const;
 		bool TestCondition_TraceHullSolidWorld() const;
 		bool TestCondition_BaseToggle_Position() const;
+		bool TestCondition_PropDoor_State() const;
+		bool TestCondition_Door_Open() const;
 	};
 }
 

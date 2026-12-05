@@ -128,6 +128,12 @@ void CMeshNavigator::Update(CBaseBot* bot)
 		return; // bot is using a ladder or elevator
 	}
 
+	// the goal may become NULL in some edge cases due to ladders, return early to avoid a rare crash.
+	if (m_goal == nullptr)
+	{
+		return;
+	}
+
 	if (!CheckProgress(bot))
 	{
 		return; // goal reached
@@ -2156,6 +2162,12 @@ bool CMeshNavigator::ElevatorUpdate(CBaseBot* bot)
 	if (bot->GetMovementInterface()->IsUsingElevator())
 	{
 		return true;
+	}
+
+	// LadderUpdate is called before this and may modify m_goal, NULL check so we don't crash.
+	if (m_goal == nullptr)
+	{
+		return false;
 	}
 
 	if (m_goal->type == AIPath::SegmentType::SEGMENT_ELEVATOR)

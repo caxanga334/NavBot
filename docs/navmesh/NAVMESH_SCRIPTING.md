@@ -70,6 +70,27 @@ Vector data sets the hull origin, float data sets the hull size.
 For entities that derives from `CBaseToggle` class, calculates the entity position and tests it against the passed float data.    
 Float data should be in a 0 to 1 range.    
 
+## TYPE_PROPDOOR_STATE
+
+Reads the entity's `m_eDoorState` property and tests for equality against the integer data.    
+Entities based on prop doors (`prop_door_rotating`) have this property.    
+Values for `m_eDoorState` and their meanings on an unmodified Source SDK 2013.    
+**Tip**: You can use `ent_text` while aimed at a door to see the door's current state. Use a plugin to get the value of `m_eDoorState`.    
+
+| Value | Meaning |
+|:---:|:---:|
+| 0 | Closed |
+| 1 | Opening |
+| 2 | Open |
+| 3 | Closing |
+| 4 | Ajar |
+
+## TYPE_DOOR_OPEN
+
+Checks if door entities are open.    
+Works with brush based and prop based doors.    
+Detection may not be compatible with games that modifies the base door code.    
+
 # Toggle Condition Command Usage
 
 Edit commands for toggle conditions accepts the following options:    

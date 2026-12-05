@@ -1,5 +1,4 @@
 #include NAVBOT_PCH_FILE
-#include <extension.h>
 #include <bot/blackmesa/bmbot.h>
 #include <sdkports/sdk_takedamageinfo.h>
 #include "scenario/bmbot_scenario_deathmatch_task.h"
@@ -96,4 +95,23 @@ TaskEventResponseResult<CBlackMesaBot> CBlackMesaBotTacticalTask::OnNavAreaChang
 TaskEventResponseResult<CBlackMesaBot> CBlackMesaBotTacticalTask::OnPluginCommand(CBlackMesaBot* bot, IEventListener::PluginCommandTypes type, const IEventListener::PluginCommandData& data)
 {
 	return plugincommandtask::ImplementPluginCommandTasks<CBlackMesaBotTacticalTask, CBlackMesaBot, CBlackMesaBotPathCost>(this, bot, type, data);
+}
+
+TaskEventResponseResult<CBlackMesaBot> CBlackMesaBotTacticalTask::OnInjured(CBlackMesaBot* bot, const CTakeDamageInfo& info)
+{
+	if (bot->GetDifficultyProfile()->GetGameAwareness() < 25)
+	{
+		// low skill bots don't react to damage.
+		return TryContinue();
+	}
+
+	CBaseEntity* pAttacker = info.GetAttacker();
+
+	if (pAttacker != nullptr && !bot->GetSensorInterface()->IsIgnored(pAttacker) && bot->GetSensorInterface()->IsEnemy(pAttacker))
+	{
+		bot->GetSensorInterface()->UpdateKnownEntity(pAttacker);
+		bot->GetControlInterface()->AimAt(UtilHelpers::getWorldSpaceCenter(pAttacker), IPlayerController::LOOK_DANGER, 2.0f, "Looking at attacker position!");
+	}
+
+	return TryContinue();
 }

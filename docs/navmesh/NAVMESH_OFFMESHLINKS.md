@@ -6,9 +6,9 @@ Off-mesh connections allows creating less restricted connections between two nav
 
 | Command | Arguments | Description |
 |:---:|:---:|:---:|
-| sm_nav_offmesh_list_all | None | Lists all available link type. |
-| sm_nav_offmesh_connect | (Link type ID) | Creates a new nav link with the given type. |
-| sm_nav_offmesh_disconnect | (Link type ID) | Removes a nav link with the given type. |
+| sm_nav_offmesh_list_all_types | None | Lists all available offmesh connection types. |
+| sm_nav_offmesh_connect | (Link type ID) | Creates a new offmesh connection with the given type numeric ID. |
+| sm_nav_offmesh_disconnect | (Link type ID) | Removes a offmesh connection with the given type numeric ID. |
 | sm_nav_offmesh_purge | None | Removes all off-mesh connections from a specific area. |
 | sm_nav_offmesh_set_origin | None | Sets the starting point when creating new links. |
 | sm_nav_offmesh_warp_to_origin | None | Teleports you to the starting point used for new links. |
@@ -28,7 +28,7 @@ Mark the starting area (A) with `sm_nav_mark` and then while the destination (B)
 
 ## Current Off-Mesh Connection Types
 
-Note: `sm_nav_offmesh_list_all` will always list all available link types.
+Note: `sm_nav_offmesh_list_all_types` will always list all available link types.
 
 | Link Name | Link ID | Purpose |
 |:---:|:---:|:---:|

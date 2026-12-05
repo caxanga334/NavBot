@@ -13,7 +13,7 @@
 			"HookCanBeAutobalanced"		"true"
 
 			/* Nav Mesh generation parameters */
-			"NavGen_StepSize"				"20.0"
+			"NavGen_StepSize"				"25.0"
 			"NavGen_JumpHeight"				"41.8"
 			/* 120 for scout's double jump */
 			"NavGen_JumpCrouchHeight"		"120.0"

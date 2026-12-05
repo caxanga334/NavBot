@@ -6,6 +6,8 @@
 #include "basemod.h"
 #include "modsettings.h"
 
+CModSettings* modsettings = nullptr;
+
 void CModSettings::ParseConfigFile()
 {
 	char path[PLATFORM_MAX_PATH]{};
@@ -310,6 +312,10 @@ SourceMod::SMCResult CModSettings::ReadSMC_KeyValue(const SourceMod::SMCStates* 
 		{
 			SetPathBreakObstacleTime(ReadFloatClamped(value, 0.1f, 15.0f, 1.5f, states));
 		}
+		else if (std::strcmp(key, "ignore_failed_items_time") == 0)
+		{
+			SetPathBreakObstacleTime(ReadFloatClamped(value, 0.0f, 3600.0f, 150.0f, states));
+			}
 		else
 		{
 			smutils->LogError(myself, "[MOD SETTINGS] Unknown Key Value pair (\"%s\"    \"%s\") at line %i col %i", key, value, states->line, states->col);

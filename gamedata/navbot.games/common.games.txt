@@ -55,8 +55,8 @@
 			"NavEdit_GenericDenied"		"buttons\combine_button_locked.wav"
 
 			/* Nav Mesh generation parameters */
-			/* Experimental: Original valve code uses 25, changing to 15 improves generation for mods with HL2 hull size */
-			"NavGen_StepSize"				"15.0"
+			/* Experimental: 15 was too small, created areas in small gaps that the player doesn't fit. Trying 20 */
+			"NavGen_StepSize"				"20.0"
 			"NavGen_JumpHeight"				"41.8"
 			"NavGen_JumpCrouchHeight"		"64.0"
 			"NavGen_StepHeight"				"18.0"

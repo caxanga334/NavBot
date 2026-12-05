@@ -18,6 +18,7 @@ public:
 
 	TaskEventResponseResult<CBlackMesaBot> OnNavAreaChanged(CBlackMesaBot* bot, CNavArea* oldArea, CNavArea* newArea) override;
 	TaskEventResponseResult<CBlackMesaBot> OnPluginCommand(CBlackMesaBot* bot, IEventListener::PluginCommandTypes type, const IEventListener::PluginCommandData& data) override;
+	TaskEventResponseResult<CBlackMesaBot> OnInjured(CBlackMesaBot* bot, const CTakeDamageInfo& info) override;
 
 	const char* GetName() const override { return "TacticalMonitor"; }
 private:

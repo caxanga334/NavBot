@@ -2,11 +2,12 @@
 #include <mods/blackmesa/blackmesadm_mod.h>
 #include <bot/blackmesa/bmbot.h>
 #include <bot/blackmesa/tasks/bmbot_find_armor_task.h>
-#include <bot/blackmesa/tasks/bmbot_find_weapon_task.h>
 #include <bot/blackmesa/tasks/bmbot_find_ammo_task.h>
 #include <bot/tasks_shared/bot_shared_patrol_uncleared_areas.h>
 #include <bot/tasks_shared/bot_shared_clear_reported_enemy.h>
 #include <bot/tasks_shared/bot_shared_roam.h>
+#include <bot/tasks_shared/bot_shared_pickup_weapon_task.h>
+#include <bot/bot_shared_utils.h>
 #include "bmbot_scenario_deathmatch_task.h"
 
 TaskResult<CBlackMesaBot> CBlackMesaBotScenarioDeathmatchTask::OnTaskUpdate(CBlackMesaBot* bot)
@@ -20,10 +21,11 @@ TaskResult<CBlackMesaBot> CBlackMesaBotScenarioDeathmatchTask::OnTaskUpdate(CBla
 		if (!m_searchWeaponTimer.HasStarted() || m_searchWeaponTimer.IsGreaterThen(15.0f))
 		{
 			m_searchWeaponTimer.Start();
-			CBaseEntity* weapon = nullptr;
-			if (CBlackMesaBotFindWeaponTask::IsPossible(bot, &weapon))
+			botsharedutils::weapons::WeaponPickupSelector<CBlackMesaBot, CNavArea> selector(bot, modsettings->GetCollectItemMaxDistance(), "item_weapon_*");
+			CBaseEntity* weapon = selector.SelectWeapon();
+			if (weapon != nullptr)
 			{
-				return PauseFor(new CBlackMesaBotFindWeaponTask(weapon), "Searching for new weapons!");
+				return PauseFor(new CBotSharedPickupWeaponTask<CBlackMesaBot, CBlackMesaBotPathCost>(weapon, false), "Picking up a new weapon!");
 			}
 		}
 	}

@@ -18,7 +18,7 @@ public:
 	 * @param itemname Item weapon classname.
 	 * @return true if the bot owns the weapon. false otherwise.
 	 */
-	bool OwnsThisWeapon(const std::string& itemname);
+	bool OwnsThisWeapon(const std::string& itemname) const;
 
 	/**
 	 * @brief This function loops the bot current weapons and checks if they're low on ammo.
@@ -27,6 +27,8 @@ public:
 	 * @return Index of an ammo the bot is low on or invalid if the bot has enough ammo for every weapon.
 	 */
 	blackmesa::BMAmmoIndex SelectRandomNeededAmmo() const;
+
+	bool CanPickupWeapon(CBaseEntity* entity) const override;
 };
 
 #endif // !NAVBOT_BLACK_MESA_BOT_INVENTORY_INTERFACE_H_

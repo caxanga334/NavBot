@@ -104,6 +104,7 @@ bool CTraceFilterOnlyActors::ShouldHitEntity(IHandleEntity* pHandleEntity, int c
 
 IMovement::IMovement(CBaseBot* bot) : IBotInterface(bot)
 {
+	m_ignoredEntities.reserve(32);
 	_Reset();
 }
 
@@ -219,6 +220,12 @@ void IMovement::Update()
 		const float curTime = gpGlobals->curtime;
 		UpdateDeadAreas(curTime);
 		UpdateCostModAreas(curTime);
+	}
+
+	if (m_slowUpdateTimer.IsElapsed())
+	{
+		m_slowUpdateTimer.Start(SLOW_UPDATE_INTERVAL);
+		SlowUpdate();
 	}
 
 	// do this after the speeds calculations
@@ -1215,20 +1222,25 @@ bool IMovement::HasPotentialGap(const Vector& from, const Vector& to, float* fra
 	float traversableFraction = 0.0f;
 	IsPotentiallyTraversable(from, to, &traversableFraction, true);
 
-	Vector end = from + (to - from) * traversableFraction;
+	// Vector end = from + (to - from) * traversableFraction;
 	Vector forward = to - from;
 	const float length = forward.NormalizeInPlace();
-	const float step = GetHullWidth() * 0.5f;
+	const float inc = GetHullWidth() * 0.5f;
 	Vector start = from;
-	Vector delta = step * forward;
+	Vector delta = inc * forward;
 
-	for (float f = 0.0f; f < (length + step); f += step)
+	// compute max loop steps
+	std::size_t maxsteps = static_cast<std::size_t>(std::ceil((length + inc) / inc));
+
+	for (std::size_t i = 0; i < maxsteps; i++)
 	{
+		float f = (inc * i);
+
 		if (IsGap(start, forward))
 		{
 			if (fraction)
 			{
-				*fraction = (f - step) / (length + step);
+				*fraction = (f - inc) / (length + inc);
 			}
 
 			return true;
@@ -1372,9 +1384,9 @@ bool IMovement::IsEntityAnObstacle(CBaseEntity* entity) const
 		return false; // don't break explosives near the bot
 	}
 
+#if 0 // disabled, should be the same as func_door
 	const char* classname = gamehelpers->GetEntityClassname(entity);
 
-#if 0 // disabled, should be the same as func_door
 	if (std::strcmp(classname, "func_door_rotating") == 0)
 	{
 		int togglestate = static_cast<int>(TOGGLE_STATE::TS_AT_BOTTOM);
@@ -2152,6 +2164,56 @@ void IMovement::DoSimpleObstacleScan(const float scanRange, const Vector* dir, c
 	m_simpleObstacleScanCooldown.Start(0.5f);
 }
 
+bool IMovement::IsEntityInIgnoreList(CBaseEntity* entity) const
+{
+	if (m_ignoredEntities.empty()) { return false; }
+	if (entity == nullptr) { return false; }
+
+	for (auto& [ehandle, timer] : m_ignoredEntities)
+	{
+		if (timer.IsElapsed())
+		{
+			continue;
+		}
+
+		if (ehandle.Get() == entity)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+void IMovement::AddEntityToIgnoreList(CBaseEntity* entity, float duration, bool update)
+{
+	if (entity == nullptr) { return; }
+	if (duration <= 0.1f) { return; }
+
+	if (GetBot()->IsDebugging(BOTDEBUG_MISC))
+	{
+		GetBot()->DebugPrintToConsole(255, 165, 0, "%s ENTITY %s ADDED TO IGNORE LIST!\n", GetBot()->GetDebugIdentifier(), UtilHelpers::textformat::FormatEntity(entity));
+	}
+
+	for (auto& [ehandle, timer] : m_ignoredEntities)
+	{
+		if (ehandle.Get() == entity)
+		{
+			if (!update)
+			{
+				return;
+			}
+
+			timer.Start(duration);
+			return;
+		}
+	}
+
+	auto& [ehandle, timer] = m_ignoredEntities.emplace_back();
+	ehandle.Set(entity);
+	timer.Start(duration);
+}
+
 static void LogStuck(const CBaseBot* bot, const int count)
 {
 	if (!sm_navbot_movement_stuck_log.GetBool()) { return; }
@@ -2619,6 +2681,23 @@ void IMovement::DoJumpAssist()
 		// sdkcalls->CBaseEntity_Teleport(bot->GetEntity(), nullptr, nullptr, &velocity);
 		bot->SetAbsVelocity(velocity);
 //	}
+}
+
+void IMovement::SlowUpdate()
+{
+#ifdef EXT_VPROF_ENABLED
+	VPROF_BUDGET("IMovement::SlowUpdate", "NavBot");
+#endif // EXT_VPROF_ENABLED
+
+	// Remove NULL and elapsed ignored entities
+	std::erase_if(m_ignoredEntities, [](const std::pair<CHandle<CBaseEntity>, CountdownTimer>& obj) {
+		if (obj.first.Get() == nullptr || obj.second.IsElapsed())
+		{
+			return true;
+		}
+
+		return false;
+	});
 }
 
 // approach a ladder that we will go up
@@ -3286,13 +3365,6 @@ IMovement::ElevatorState IMovement::EState_CallElevator()
 {
 	/* Move towars the elevator call button and press it. Fails if the call button is invalid. */
 
-	CBaseEntity* callbutton = m_fromFloor->call_button.handle.Get();
-
-	if (callbutton == nullptr)
-	{
-		return ElevatorState::NOT_USING_ELEVATOR;
-	}
-
 	if (!m_elevatorTimeout.HasStarted())
 	{
 		float time = m_fromFloor->GetDistanceTo(m_toFloor) / m_elevator->GetSpeed();
@@ -3311,10 +3383,19 @@ IMovement::ElevatorState IMovement::EState_CallElevator()
 		return ElevatorState::NOT_USING_ELEVATOR;
 	}
 
+	// Elevator is already here, get in and use it
 	if (m_fromFloor->is_here)
 	{
 		m_elevatorTimeout.Invalidate();
 		return ElevatorState::ENTER_ELEVATOR;
+	}
+
+	// Elevator is not on this floor, press the call button
+	CBaseEntity* callbutton = m_fromFloor->call_button.handle.Get();
+
+	if (callbutton == nullptr)
+	{
+		return ElevatorState::NOT_USING_ELEVATOR;
 	}
 
 	if (bool locked = false; entprops->GetEntPropBool(callbutton, Prop_Data, "m_bLocked", locked))
@@ -3368,7 +3449,7 @@ IMovement::ElevatorState IMovement::EState_CallElevator()
 				}
 				else
 				{
-					if (!UtilHelpers::io::FireInput(callbutton, "InputUse", bot->GetEntity(), bot->GetEntity(), {}))
+					if (!UtilHelpers::io::FirePlayerUse(callbutton, bot->GetEntity(), bot->GetEntity()))
 					{
 						bot->GetControlInterface()->PressUseButton();
 					}
@@ -3544,7 +3625,7 @@ IMovement::ElevatorState IMovement::EState_OperateElevator()
 				* Too complex and parsing BSP files is a can of worms.
 				* This little cheat is simple and the distance check before will prevent bots from pressing the buttom from far away.
 				*/
-				if (!UtilHelpers::io::FireInput(button, "InputUse", me->GetEntity(), me->GetEntity(), {}))
+				if (!UtilHelpers::io::FirePlayerUse(button, me->GetEntity(), me->GetEntity()))
 				{
 					me->GetControlInterface()->PressUseButton();
 				}
@@ -3818,6 +3899,8 @@ void IMovement::_Reset()
 	m_costModAreas.clear();
 	m_pushLadderData.Reset();
 	m_simpleObstacleScanCooldown.Invalidate();
+	m_ignoredEntities.clear();
+	m_slowUpdateTimer.Start(SLOW_UPDATE_INTERVAL);
 }
 
 bool IMovement::UpdateCatapultLogic()

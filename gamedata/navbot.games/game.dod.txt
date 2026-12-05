@@ -9,7 +9,6 @@
 			"HookPlayerRunCMD"	"1"
 
 			/* Nav Mesh generation parameters */
-			"NavGen_StepSize"				"25.0"
 			"NavGen_JumpHeight"				"49.0"
 			"NavGen_JumpCrouchHeight"		"70.0"
 			"NavGen_StepHeight"				"18.0"

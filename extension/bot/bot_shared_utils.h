@@ -624,6 +624,11 @@ namespace botsharedutils::weapons
 				return false;
 			}
 
+			if (m_bot->GetMovementInterface()->IsEntityInIgnoreList(weapon))
+			{
+				return false;
+			}
+
 			if (m_bot->GetBehaviorInterface()->ShouldPickup(m_bot, weapon) == QueryAnswerType::ANSWER_NO)
 			{
 				return false;
@@ -914,6 +919,12 @@ namespace botsharedutils::search
 		virtual bool IsPossible(CBaseEntity* entity, BotClass* bot, NavClass* area)
 		{
 			if (!bot->GetMovementInterface()->IsAreaTraversable(static_cast<CNavArea*>(area)))
+			{
+				return false;
+			}
+
+			// Bot already tried to pickup this item and failed to reach it.
+			if (bot->GetMovementInterface()->IsEntityInIgnoreList(entity))
 			{
 				return false;
 			}

@@ -1,6 +1,7 @@
 #include NAVBOT_PCH_FILE
 #include <extension.h>
 #include <mods/blackmesa/blackmesadm_mod.h>
+#include <mods/blackmesa/bmslib.h>
 #include "bmbot.h"
 #include "bmbot_inventory.h"
 
@@ -13,17 +14,15 @@ CBlackMesaBotInventory::~CBlackMesaBotInventory()
 {
 }
 
-bool CBlackMesaBotInventory::OwnsThisWeapon(const std::string& itemname)
+bool CBlackMesaBotInventory::OwnsThisWeapon(const std::string& itemname) const
 {
-	std::size_t it = itemname.find("item_");
+	std::string weaponname = bmslib::GetWeaponClassnameFromItem(itemname);
 
-	if (it == std::string::npos)
+	if (weaponname.empty())
 	{
 		return false;
 	}
 
-	constexpr std::size_t item_length = 5U; // length of item_
-	std::string weaponname = itemname.substr(it + 5U);
 	return HasWeapon(weaponname.c_str());
 }
 
@@ -31,7 +30,6 @@ blackmesa::BMAmmoIndex CBlackMesaBotInventory::SelectRandomNeededAmmo() const
 {
 	std::vector<blackmesa::BMAmmoIndex> ammos;
 	CBaseBot* me = GetBot();
-	CBlackMesaDeathmatchMod* mod = CBlackMesaDeathmatchMod::GetBMMod();
 
 	for (auto& weapon : GetAllWeapons())
 	{
@@ -80,4 +78,40 @@ blackmesa::BMAmmoIndex CBlackMesaBotInventory::SelectRandomNeededAmmo() const
 	blackmesa::BMAmmoIndex result = librandom::utils::GetRandomElementFromVector(ammos);
 
 	return result;
+}
+
+bool CBlackMesaBotInventory::CanPickupWeapon(CBaseEntity* entity) const
+{
+	// full override for Black Mesa
+	// No m_hOwner check, Black Mesa weapon pickups are proper pickups instead of weapons.
+
+	const char* classname = gamehelpers->GetEntityClassname(entity);
+
+	if (classname != nullptr && classname[0] != '\0' && std::strncmp(classname, "item_weapon_", 12) == 0)
+	{
+		// Special Black Mesa version that removes the item_* prefix before querying the inventory
+		if (OwnsThisWeapon(classname))
+		{
+			return false;
+		}
+
+		std::string weaponname = bmslib::GetWeaponClassnameFromItem(classname);
+
+		if (!weaponname.empty())
+		{
+			auto info = extmanager->GetMod()->GetWeaponInfoManager()->GetClassnameInfo(weaponname);
+
+			if (info == nullptr)
+			{
+				return false;
+			}
+
+			if (info->IsWeaponOfType(WeaponInfo::WeaponType::NOT_USEABLE_WEAPON))
+			{
+				return false;
+			}
+		}
+	}
+
+	return true;
 }

@@ -18,12 +18,16 @@ public:
 	TaskResult<CBlackMesaBot> OnTaskUpdate(CBlackMesaBot* bot) override;
 
 	TaskEventResponseResult<CBlackMesaBot> OnMoveToSuccess(CBlackMesaBot* bot, CPath* path) override;
+	TaskEventResponseResult<CBlackMesaBot> OnStuck(CBlackMesaBot* bot) override;
+	TaskEventResponseResult<CBlackMesaBot> OnUnstuck(CBlackMesaBot* bot) override;
+	TaskEventResponseResult<CBlackMesaBot> OnMoveToFailure(CBlackMesaBot* bot, CPath* path, IEventListener::MovementFailureType reason) override;
 
 	const char* GetName() const override { return "FindArmor"; }
 private:
 	CHandle<CBaseEntity> m_armorSource;
 	CountdownTimer m_timeout;
 	CMeshNavigator m_nav;
+	CPathFailCounter m_counter;
 	Vector m_goal;
 	bool m_isCharger;
 

@@ -42,9 +42,9 @@ private:
 
 bool CBlackMesaBotFindArmorTask::IsPossible(CBlackMesaBot* bot, CBaseEntity** item)
 {
-	if (bot->GetArmorPercentage() < 0.99f)
+	if (bot->GetArmorPercentage() >= 0.99f)
 	{
-		return true;
+		return false;
 	}
 
 	CBlackMesaArmorCollector collector(bot);
@@ -120,8 +120,9 @@ TaskResult<CBlackMesaBot> CBlackMesaBotFindArmorTask::OnTaskUpdate(CBlackMesaBot
 
 			CBlackMesaBotPathCost cost(bot);
 
-			if (!m_nav.ComputePathToPosition(bot, m_goal, cost))
+			if (!m_nav.ComputePathToPosition(bot, m_goal, cost) && m_counter.Increase())
 			{
+				bot->GetMovementInterface()->AddEntityToIgnoreList(m_armorSource.Get(), modsettings->GetIgnoreFailedItemsTime());
 				return Done("No route to armor source!");
 			}
 		}
@@ -146,7 +147,35 @@ TaskEventResponseResult<CBlackMesaBot> CBlackMesaBotFindArmorTask::OnMoveToSucce
 {
 	m_timeout.StartRandom(10.0f, 15.0f);
 
-	return TryContinue();
+	return TryToMaintain();
+}
+
+TaskEventResponseResult<CBlackMesaBot> CBlackMesaBotFindArmorTask::OnStuck(CBlackMesaBot* bot)
+{
+	if (m_counter.Increase())
+	{
+		bot->GetMovementInterface()->AddEntityToIgnoreList(m_armorSource.Get(), modsettings->GetIgnoreFailedItemsTime());
+		return TryDone(PRIORITY_HIGH, "Got stuck!");
+	}
+
+	return TryToMaintain(PRIORITY_LOW);
+}
+
+TaskEventResponseResult<CBlackMesaBot> CBlackMesaBotFindArmorTask::OnUnstuck(CBlackMesaBot* bot)
+{
+	m_counter.Decrease();
+	return TryToMaintain(PRIORITY_LOW);
+}
+
+TaskEventResponseResult<CBlackMesaBot> CBlackMesaBotFindArmorTask::OnMoveToFailure(CBlackMesaBot* bot, CPath* path, IEventListener::MovementFailureType reason)
+{
+	if (m_counter.Increase())
+	{
+		bot->GetMovementInterface()->AddEntityToIgnoreList(m_armorSource.Get(), modsettings->GetIgnoreFailedItemsTime());
+		return TryDone(PRIORITY_HIGH, "Path to item failed!");
+	}
+
+	return TryToMaintain(PRIORITY_LOW);
 }
 
 bool CBlackMesaBotFindArmorTask::IsArmorSourceValid()

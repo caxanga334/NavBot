@@ -16,8 +16,9 @@ typeset NavBotNavBlockerCB
 	 * Callback for OnDestroyed.
 	 * 
 	 * @param blocker			Handle of the current blocker instance. The handle is NO LONGER VALID and should only be used as a reference.
+	 * @param plugindata		The custom plugin data stored in the blocker.
 	 */
-	function void (NavBotNavBlocker blocker);
+	function void (NavBotNavBlocker blocker, any plugindata);
 };
 
 methodmap NavBotNavBlocker < Handle
@@ -60,6 +61,11 @@ methodmap NavBotNavBlocker < Handle
 	// Get/Set an entity stored in the blocker's internal EHANDLE, For convenience.
 	property int Entity {
 		public native set(int entity);
+		public native get();
+	}
+	// Get/Set custom plugin specific data. The plugin data value is also passed to the OnDestroyed callback.
+	property any PluginData {
+		public native set(any data);
 		public native get();
 	}
 }

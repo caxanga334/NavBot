@@ -19,7 +19,8 @@ public:
 		m_onupdatecallback = forwards->CreateForwardEx(nullptr, SourceMod::ExecType::ET_Event, 1, nullptr, SourceMod::ParamType::Param_Cell);
 		m_onroundrestartcallback = forwards->CreateForwardEx(nullptr, SourceMod::ExecType::ET_Event, 1, nullptr, SourceMod::ParamType::Param_Cell);
 		m_onrecomputeinternaldatacallback = forwards->CreateForwardEx(nullptr, SourceMod::ExecType::ET_Event, 1, nullptr, SourceMod::ParamType::Param_Cell);
-		m_ondestroyedcallback = forwards->CreateForwardEx(nullptr, SourceMod::ExecType::ET_Ignore, 1, nullptr, SourceMod::ParamType::Param_Cell);
+		m_ondestroyedcallback = forwards->CreateForwardEx(nullptr, SourceMod::ExecType::ET_Ignore, 2, nullptr, SourceMod::ParamType::Param_Cell, SourceMod::ParamType::Param_Cell);
+		m_plugindata = 0;
 	}
 
 	~CSourcePawnNavBlocker() final
@@ -35,6 +36,7 @@ public:
 		if (m_ondestroyedcallback->GetFunctionCount() > 0)
 		{
 			m_ondestroyedcallback->PushCell(static_cast<cell_t>(handle));
+			m_ondestroyedcallback->PushCell(m_plugindata);
 			m_ondestroyedcallback->Execute(nullptr);
 		}
 
@@ -56,6 +58,8 @@ public:
 		if (IsAreaVectorEmpty()) { return false; }
 
 		if (m_markedForRemoval) { return false; }
+
+		if (m_onupdatecallback->GetFunctionCount() == 0) { return false; }
 
 		return true;
 	}
@@ -158,6 +162,9 @@ public:
 
 	void SetOwnerPluginInfo(const std::string& info) { m_ownerplugin = info; }
 
+	cell_t GetPluginData() const { return m_plugindata; }
+	void SetPluginData(cell_t data) { m_plugindata = data; }
+
 private:
 	std::string m_name;
 	std::string m_ownerplugin;
@@ -171,6 +178,7 @@ private:
 	SourceMod::IChangeableForward* m_onroundrestartcallback;
 	SourceMod::IChangeableForward* m_onrecomputeinternaldatacallback;
 	SourceMod::IChangeableForward* m_ondestroyedcallback;
+	cell_t m_plugindata;
 
 	void ExecuteCallback(SourceMod::IChangeableForward* cb)
 	{
@@ -373,18 +381,47 @@ namespace natives::navmesh::navblocker
 		CBaseEntity* entity = blocker->GetEntity();
 		return gamehelpers->EntityToBCompatRef(entity);
 	}
+	static cell_t SetPluginData(IPluginContext* context, const cell_t* params)
+	{
+		CSourcePawnNavBlocker* blocker = nullptr;
+		SourceMod::Handle_t handle = params[1];
+		SourceMod::HandleSecurity sec(context->GetIdentity(), myself->GetIdentity());
+
+		if (!pawnutils::ReadHandle("CSourcePawnNavBlocker", context, spmanager->GetNavBlockerHandleType(), handle, &sec, &blocker))
+		{
+			return 0;
+		}
+
+		blocker->SetPluginData(params[2]);
+		return 0;
+	}
+	static cell_t GetPluginData(IPluginContext* context, const cell_t* params)
+	{
+		CSourcePawnNavBlocker* blocker = nullptr;
+		SourceMod::Handle_t handle = params[1];
+		SourceMod::HandleSecurity sec(context->GetIdentity(), myself->GetIdentity());
+
+		if (!pawnutils::ReadHandle("CSourcePawnNavBlocker", context, spmanager->GetNavBlockerHandleType(), handle, &sec, &blocker))
+		{
+			return 0;
+		}
+
+		return blocker->GetPluginData();
+	}
 
 	void setup(std::vector<sp_nativeinfo_t>& nv)
 	{
 		sp_nativeinfo_t list[] = {
-			{"NavBotNavBlocker.NavBotNavBlocker", Constructor},
-			{"NavBotNavBlocker.AddAreas", AddAreas},
-			{"NavBotNavBlocker.UpdateBlockedStatus", UpdateBlockedStatus},
-			{"NavBotNavBlocker.OnRoundRestart.set", SetRoundRestartCallback},
-			{"NavBotNavBlocker.OnRecomputeInternalData.set", SetRecomputeInternalDataCallback},
-			{"NavBotNavBlocker.OnDestroyed.set", SetOnDestroyedCallback},
-			{"NavBotNavBlocker.Entity.set", SetEntity},
-			{"NavBotNavBlocker.Entity.get", GetEntity},
+			{ "NavBotNavBlocker.NavBotNavBlocker", Constructor },
+			{ "NavBotNavBlocker.AddAreas", AddAreas },
+			{ "NavBotNavBlocker.UpdateBlockedStatus", UpdateBlockedStatus },
+			{ "NavBotNavBlocker.OnRoundRestart.set", SetRoundRestartCallback },
+			{ "NavBotNavBlocker.OnRecomputeInternalData.set", SetRecomputeInternalDataCallback },
+			{ "NavBotNavBlocker.OnDestroyed.set", SetOnDestroyedCallback },
+			{ "NavBotNavBlocker.Entity.set", SetEntity },
+			{ "NavBotNavBlocker.Entity.get", GetEntity },
+			{ "NavBotNavBlocker.PluginData.set", SetPluginData },
+			{ "NavBotNavBlocker.PluginData.get", GetPluginData },
 		};
 
 		nv.insert(nv.end(), std::begin(list), std::end(list));

@@ -189,6 +189,7 @@ public:
 				{
 					if (m_counter.Increase())
 					{
+						bot->GetMovementInterface()->AddEntityToIgnoreList(weapon, modsettings->GetIgnoreFailedItemsTime());
 						return AITask<BotClass>::Done("I can't reach this weapon!");
 					}
 				}
@@ -211,6 +212,7 @@ public:
 	{
 		if (m_counter.Increase())
 		{
+			bot->GetMovementInterface()->AddEntityToIgnoreList(m_entity.Get(), modsettings->GetIgnoreFailedItemsTime());
 			return AITask<BotClass>::TryDone(PRIORITY_HIGH, "Too many times stuck trying to reach the weapon!");
 		}
 

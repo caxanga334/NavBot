@@ -557,6 +557,20 @@ void CBaseBot::Spawn()
 
 	m_spawnTime = gpGlobals->curtime;
 	m_homepos = GetAbsOrigin();
+
+	// Clear and force an update on the last known area so bot behavior correctly computes a path from the bot's current positon.
+	// This must be done BEFORE the Reset call.
+	ClearLastKnownNavArea();
+	UpdateLastKnownNavArea(true);
+
+#ifdef EXT_DEBUG
+	// Limit this to debug builds. It may be triggered when the bot joins the server.
+	if (GetLastKnownNavArea() == nullptr)
+	{
+		META_CONPRINTF("[NavBot] Warning: Bot spawned outside the nav mesh at <%g %g %g>! \n", m_homepos.x, m_homepos.y, m_homepos.z);
+	}
+#endif // EXT_DEBUG
+
 	Reset();
 }
 

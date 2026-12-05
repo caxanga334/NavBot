@@ -46,6 +46,7 @@ bool CBlackMesaBotFindHealthTask::IsPossible(CBlackMesaBot* bot, CBaseEntity** i
 	{
 		return false;
 	}
+
 	CBlackMesaHealthCollector collector(bot);
 	collector.DoSearch();
 	CBaseEntity* entity = collector.SelectNearest(); // always use nearest for health
@@ -102,8 +103,9 @@ TaskResult<CBlackMesaBot> CBlackMesaBotFindHealthTask::OnTaskUpdate(CBlackMesaBo
 			m_nav.StartRepathTimer();
 			CBlackMesaBotPathCost cost(bot);
 
-			if (!m_nav.ComputePathToPosition(bot, m_goal, cost))
+			if (!m_nav.ComputePathToPosition(bot, m_goal, cost) && m_counter.Increase())
 			{
+				bot->GetMovementInterface()->AddEntityToIgnoreList(m_healthSource.Get(), modsettings->GetIgnoreFailedItemsTime());
 				return Done("No route to health source!");
 			}
 		}
@@ -128,7 +130,35 @@ TaskEventResponseResult<CBlackMesaBot> CBlackMesaBotFindHealthTask::OnMoveToSucc
 {
 	m_timeout.StartRandom(10.0f, 15.0f);
 
-	return TryContinue();
+	return TryToMaintain();
+}
+
+TaskEventResponseResult<CBlackMesaBot> CBlackMesaBotFindHealthTask::OnStuck(CBlackMesaBot* bot)
+{
+	if (m_counter.Increase())
+	{
+		bot->GetMovementInterface()->AddEntityToIgnoreList(m_healthSource.Get(), modsettings->GetIgnoreFailedItemsTime());
+		return TryDone(PRIORITY_HIGH, "Got stuck!");
+	}
+
+	return TryToMaintain(PRIORITY_LOW);
+}
+
+TaskEventResponseResult<CBlackMesaBot> CBlackMesaBotFindHealthTask::OnUnstuck(CBlackMesaBot* bot)
+{
+	m_counter.Decrease();
+	return TryToMaintain(PRIORITY_LOW);
+}
+
+TaskEventResponseResult<CBlackMesaBot> CBlackMesaBotFindHealthTask::OnMoveToFailure(CBlackMesaBot* bot, CPath* path, IEventListener::MovementFailureType reason)
+{
+	if (m_counter.Increase())
+	{
+		bot->GetMovementInterface()->AddEntityToIgnoreList(m_healthSource.Get(), modsettings->GetIgnoreFailedItemsTime());
+		return TryDone(PRIORITY_HIGH, "Path to item failed!");
+	}
+
+	return TryToMaintain(PRIORITY_LOW);
 }
 
 bool CBlackMesaBotFindHealthTask::IsHealthSourceValid()

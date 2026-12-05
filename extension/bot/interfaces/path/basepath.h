@@ -284,9 +284,16 @@ public:
 
 		if (areaCount == 1)
 		{
+			//
+			if (!pathBuildResult && bot->GetMovementInterface()->HasPotentialGap(start, endPos))
+			{
+				OnPathChanged(bot, AIPath::ResultType::NO_PATH);
+				return false;
+			}
+
 			BuildTrivialPath(start, goal);
 			OnPathChanged(bot, AIPath::ResultType::COMPLETE_PATH);
-			return true;
+			return pathBuildResult;
 		}
 
 		// the path is built from end to start, include the end position first
@@ -297,6 +304,18 @@ public:
 			segment->area = closestArea;
 			segment->goal = endPos;
 			segment->type = AIPath::SegmentType::SEGMENT_GROUND;
+
+			if (!pathBuildResult)
+			{
+				Vector closestPoint;
+				closestArea->GetClosestPointOnArea(endPos, &closestPoint);
+
+				// don't send the bot across a pit if no complete path exist.
+				if (bot->GetMovementInterface()->HasPotentialGap(closestPoint, endPos))
+				{
+					segment->goal = closestPoint;
+				}
+			}
 		}
 
 		// construct the path segments

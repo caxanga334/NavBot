@@ -64,6 +64,7 @@ These settings are used by all mods.
 | area_cleared_time | Maximum time in seconds a nav area is considered cleared of enemies. | 30 - 600 | 120 |
 | stuck_giveup_threshold | General purpose threshold for giving up doing something if the bot gets this many consecutive stuck events | 5 - 60 | 10 |
 | path_break_obstacle_time | Minimum time in seconds a bot will wait before trying to break an obstacle on their path. | 0.1 - 15.0 | 1.5 |
+| ignore_failed_items_time | How long in seconds bots will ignore individual items they failed to reach. | 0.0 - 3600.0 | 150.0 |
 
 ### Macro Values
 

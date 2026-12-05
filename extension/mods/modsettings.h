@@ -43,6 +43,7 @@ public:
 		area_cleared_time = 120.0f;
 		stuck_giveup_threshold = 10;
 		path_break_obstacle_time = 1.5f;
+		ignore_failed_items_time = 150.0f;
 	}
 
 	virtual ~CModSettings() = default;
@@ -103,6 +104,7 @@ public:
 	void SetMaxAreaClearedTime(float time) { area_cleared_time = time; }
 	void SetStuckGiveUpThreshold(int c) { stuck_giveup_threshold = c; }
 	void SetPathBreakObstacleTime(float time) { path_break_obstacle_time = time; }
+	void SetIgnoreFailedItemsTime(float time) { ignore_failed_items_time = time; }
 
 	const int GetDefendRate() const { return defendrate; }
 	// Rolls a random chance to defend
@@ -135,6 +137,7 @@ public:
 	const float GetMaxAreaClearedTime() const { return area_cleared_time; }
 	const int GetStuckGiveUpThreshold() const { return stuck_giveup_threshold; }
 	const float GetPathBreakObstacleTime() const { return path_break_obstacle_time; }
+	const float GetIgnoreFailedItemsTime() const { return ignore_failed_items_time; }
 
 protected:
 	int defendrate; // percentage of bots that will do defensive tasks
@@ -166,6 +169,7 @@ protected:
 	float area_cleared_time; // Maximum time in seconds for a nav area to be considered as cleared.
 	int stuck_giveup_threshold; // Threshold for giving up doing something if the bot gets this many stuck events.
 	float path_break_obstacle_time; // Minimum time an obstacle must block the bot's path for the bot to consider breaking it
+	float ignore_failed_items_time; // How long the bot should ignore items they failed to path to
 
 	/**
 	 * @brief Tries to convert a string to a float value.
@@ -179,5 +183,13 @@ protected:
 	float ReadFloatClamped(const char* value, float min, float max, float defaultValue, const SourceMod::SMCStates* states);
 };
 
+extern CModSettings* modsettings; // global singleton to access the mod settings
+
+// Function to access a game specific mod settings instance
+template <typename T>
+inline T GetModSettings()
+{
+	return static_cast<T>(modsettings);
+}
 
 #endif // !NAVBOT_MOD_SETTINGS_H_

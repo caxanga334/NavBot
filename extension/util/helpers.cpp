@@ -2451,6 +2451,14 @@ bool UtilHelpers::io::FireInput(CBaseEntity* entity, const char* inputName, CBas
 	return false;
 }
 
+bool UtilHelpers::io::FirePlayerUse(CBaseEntity* entity, CBaseEntity* pActivator, CBaseEntity* pCaller)
+{
+	variant_t emptyVariant;
+	// See CBasePlayer::PlayerUse
+	// https://github.com/ValveSoftware/source-sdk-2013/blob/3e957b70b167929f120360115d359d1ecb4c1699/src/game/shared/baseplayer_shared.cpp#L1274
+	return UtilHelpers::io::FireInput(entity, "InputUse", pActivator, pCaller, emptyVariant, static_cast<int>(USE_TYPE::USE_TOGGLE));
+}
+
 bool UtilHelpers::io::IsConnectedTo(CBaseEntity* entity, const char* targetname, std::string* inputName)
 {
 	datamap_t* datamap = gamehelpers->GetDataMap(entity);

@@ -172,6 +172,8 @@ const char* navscripting::ToggleCondition::TCTypeToString(navscripting::ToggleCo
 		"TYPE_ENTITY_VISIBLE"sv,
 		"TYPE_TRACEHULL_SOLIDWORLD"sv,
 		"TYPE_BASETOGGLE_POSITION"sv,
+		"TYPE_PROPDOOR_STATE"sv,
+		"TYPE_DOOR_OPEN"sv,
 	};
 
 	static_assert(names.size() == static_cast<std::size_t>(navscripting::ToggleCondition::TCTypes::MAX_TOGGLE_TYPES), "Toggle Type name array and enum size mismatch!");
@@ -241,6 +243,12 @@ bool navscripting::ToggleCondition::RunTestCondition() const
 		break;
 	case navscripting::ToggleCondition::TYPE_BASETOGGLE_POSITION:
 		result = TestCondition_BaseToggle_Position();
+		break;
+	case navscripting::ToggleCondition::TYPE_PROPDOOR_STATE:
+		result = TestCondition_PropDoor_State();
+		break;
+	case navscripting::ToggleCondition::TYPE_DOOR_OPEN:
+		result = TestCondition_Door_Open();
 		break;
 	case navscripting::ToggleCondition::MAX_TOGGLE_TYPES:
 		[[fallthrough]];
@@ -314,6 +322,13 @@ void navscripting::ToggleCondition::OnTestConditionChanged() const
 		if (!entprops->HasEntProp(entity, Prop_Data, "m_vecPosition1") || !entprops->HasEntProp(entity, Prop_Data, "m_vecPosition2"))
 		{
 			rootconsole->ConsolePrint("nav scripting: Toggle type set to base toggle position but the target entity isn't an instance of \"CBaseToggle\"!");
+		}
+	}
+	else if (m_toggle_type == TCTypes::TYPE_PROPDOOR_STATE)
+	{
+		if (!entprops->HasEntProp(entity, Prop_Data, "m_eDoorState"))
+		{
+			rootconsole->ConsolePrint("nav scripting: Toggle type set to prop door state but entity doesn't have the \"m_eDoorState\" property!");
 		}
 	}
 }
@@ -442,11 +457,6 @@ bool navscripting::ToggleCondition::TestCondition_TraceHullSolidWorld() const
 	trace_t tr;
 	trace::hull(m_vecData, m_vecData, mins, maxs, MASK_SOLID, &filter, tr);
 
-	if (m_inverted)
-	{
-		return !tr.DidHit();
-	}
-
 	return tr.DidHit();
 }
 
@@ -467,12 +477,50 @@ bool navscripting::ToggleCondition::TestCondition_BaseToggle_Position() const
 		float flCurDist = (position1 - local).Length();
 		float position = flCurDist / flTravelDist;
 
-		if (m_inverted)
+		return m_flData >= position;
+	}
+
+	return false;
+}
+
+bool navscripting::ToggleCondition::TestCondition_PropDoor_State() const
+{
+	CBaseEntity* pEntity = m_targetEnt.GetEntity();
+
+	if (pEntity)
+	{
+		if (int state = 0; entprops->GetEntProp(pEntity, Prop_Data, "m_eDoorState", state))
 		{
-			return m_flData <= position;
+			return state == m_iData;
+		}
+	}
+
+	return false;
+}
+
+bool navscripting::ToggleCondition::TestCondition_Door_Open() const
+{
+	CBaseEntity* pEntity = m_targetEnt.GetEntity();
+
+	if (pEntity)
+	{
+		if (int state = 0; entprops->GetEntProp(pEntity, Prop_Data, "m_eDoorState", state))
+		{
+			if (state == static_cast<int>(sdkdefs::DoorState_t::DOOR_STATE_OPEN) ||
+				state == static_cast<int>(sdkdefs::DoorState_t::DOOR_STATE_OPENING))
+			{
+				return true;
+			}
 		}
 
-		return m_flData >= position;
+		if (int state = -1; entprops->GetEntProp(pEntity, Prop_Data, "m_toggle_state", state))
+		{
+			if (state == static_cast<int>(TOGGLE_STATE::TS_AT_TOP) ||
+				state == static_cast<int>(TOGGLE_STATE::TS_GOING_UP))
+			{
+				return true;
+			}
+		}
 	}
 
 	return false;

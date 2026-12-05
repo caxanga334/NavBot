@@ -61,6 +61,12 @@ namespace NBotSharedCollectItemTask
 				return false;
 			}
 
+			// Entity is ignored by this bot. (IE: Because the bot failed to reach it before).
+			if (bot->GetMovementInterface()->IsEntityInIgnoreList(object))
+			{
+				return false;
+			}
+
 			if (extmanager->GetMod()->IsTeamBasedGame())
 			{
 				// Don't try to collect an item another bot from my team is trying to get
@@ -254,7 +260,6 @@ public:
 
 		m_collectmethod = collectmethod;
 		m_it = m_items.begin();
-		m_pathfailures = 0;
 	}
 
 	CBotSharedCollectItemsTask(BT* bot, CBaseEntity* item, int collectmethod) :
@@ -263,7 +268,6 @@ public:
 		m_items.emplace_back(item);
 		m_collectmethod = collectmethod;
 		m_it = m_items.begin();
-		m_pathfailures = 0;
 
 		if (extmanager->GetMod()->IsTeamBasedGame())
 		{
@@ -335,8 +339,10 @@ public:
 			{
 				m_nav.ForceRepath();
 
-				if (++m_pathfailures >= 20)
+				if (m_counter.Increase())
 				{
+					bot->GetMovementInterface()->AddEntityToIgnoreList(item, extmanager->GetMod()->GetModSettings()->GetIgnoreFailedItemsTime());
+
 					if (bot->IsDebugging(BOTDEBUG_TASKS) || bot->IsDebugging(BOTDEBUG_ERRORS))
 					{
 						bot->DebugPrintToConsole(255, 0, 0, "%s FAILED TO FIND A PATH TO COLLECT ITEM %s AT %g %g %g \n",
@@ -433,6 +439,14 @@ public:
 
 	TaskEventResponseResult<BT> OnStuck(BT* bot) override
 	{
+		if (m_counter.Increase())
+		{
+			// NULL check not needed, AddEntityToIgnoreList does it already
+			CBaseEntity* item = m_it->Get();
+			bot->GetMovementInterface()->AddEntityToIgnoreList(item, modsettings->GetIgnoreFailedItemsTime());
+			AdvanceToNext();
+		}
+
 		return AITask<BT>::TryToMaintain(PRIORITY_LOW);
 	}
 
@@ -445,14 +459,14 @@ private:
 	int m_collectmethod;
 	std::vector<CHandle<CBaseEntity>>::iterator m_it;
 	std::function<bool(BT*, CBaseEntity*)> m_validatorFunc;
-	int m_pathfailures;
+	CPathFailCounter m_counter;
 	CountdownTimer m_letgoofbuttonstimer;
 	CountdownTimer m_timeoutTimer;
 
 	TaskResult<BT> AdvanceToNext()
 	{
 		m_it = std::next(m_it);
-		m_pathfailures = 0;
+		m_counter.Reset();
 		m_timeoutTimer.Invalidate();
 
 		if (m_it == m_items.end())

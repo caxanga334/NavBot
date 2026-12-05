@@ -1104,6 +1104,14 @@ namespace UtilHelpers::io
 	 */
 	bool FireInput(CBaseEntity* entity, const char* inputName, CBaseEntity* pActivator, CBaseEntity* pCaller, const variant_t& variant, int outputID = 0);
 	/**
+	 * @brief Fires the "Use" input at a specific entity. Simulating a player using the entity.
+	 * @param entity Entity to fire the Use input at.
+	 * @param pActivator Entity to pass as the activator.
+	 * @param pCaller Entity to pass as the caller.
+	 * @return True if the input was fired, false otherwise.
+	 */
+	bool FirePlayerUse(CBaseEntity* entity, CBaseEntity* pActivator, CBaseEntity* pCaller);
+	/**
 	 * @brief Checks if the given entity has any Output targetting the given target name.
 	 * 
 	 * Notes: Stops on the first match, entity may have multiple outputs targetting the same entity.

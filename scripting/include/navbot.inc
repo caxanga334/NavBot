@@ -283,6 +283,8 @@ public __ext_navbot_SetNTVOptional()
 	MarkNativeAsOptional("NavBotNavBlocker.OnDestroyed.set");
 	MarkNativeAsOptional("NavBotNavBlocker.Entity.set");
 	MarkNativeAsOptional("NavBotNavBlocker.Entity.get");
+	MarkNativeAsOptional("NavBotNavBlocker.PluginData.set");
+	MarkNativeAsOptional("NavBotNavBlocker.PluginData.get");
 
 	/* Nav A Star Search */
 	MarkNativeAsOptional("NavBotNavAStarSearch.NavBotNavAStarSearch");
@@ -389,6 +391,8 @@ public __ext_navbot_SetNTVOptional()
 	MarkNativeAsOptional("NavBotMovementInterface.AddCostModArea");
 	MarkNativeAsOptional("NavBotMovementInterface.MoveTowards");
 	MarkNativeAsOptional("NavBotMovementInterface.SetDesiredSpeed");
+	MarkNativeAsOptional("NavBotMovementInterface.AddEntityToIgnoreList");
+	MarkNativeAsOptional("NavBotMovementInterface.IsEntityInIgnoreList");
 
 	/* Sensor Interface */
 	MarkNativeAsOptional("NavBotSensorInterface.IsIgnored");

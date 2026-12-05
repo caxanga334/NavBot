@@ -605,6 +605,19 @@ public:
 	 * @param traceSize Size of the trace hull box. Negative values to use a size based on the bot's own HULL.
 	 */
 	void DoSimpleObstacleScan(const float scanRange, const Vector* dir = nullptr, const float traceSize = 4.0f);
+	/**
+	 * @brief Queries if the given entity is in the bot's ignore list.
+	 * @param entity Entity to search for.
+	 * @return True if yes, false otherwise.
+	 */
+	bool IsEntityInIgnoreList(CBaseEntity* entity) const;
+	/**
+	 * @brief Adds an entity to the bot's ignore list.
+	 * @param entity Entity to add to the list.
+	 * @param duration How long in seconds to ignore the entity.
+	 * @param update If true, allows updating the duration of an existing entity.
+	 */
+	void AddEntityToIgnoreList(CBaseEntity* entity, float duration, bool update = true);
 protected:
 	class LadderFSM
 	{
@@ -795,6 +808,11 @@ protected:
 	void ClearDeadAreas() { m_deadAreas.clear(); }
 	void ClearCostModAreas() { m_costModAreas.clear(); }
 
+	// slow update interval in seconds
+	static constexpr auto SLOW_UPDATE_INTERVAL = 1.0f;
+	// Called at slow update intervals
+	virtual void SlowUpdate();
+
 private:
 	float m_speed; // Bot current speed
 	float m_groundspeed; // Bot ground (2D) speed
@@ -815,6 +833,8 @@ private:
 	std::unordered_map<unsigned int, float> m_deadAreas; // nav areas marked as Dead
 	std::unordered_map<unsigned int, std::pair<float, float>> m_costModAreas; // nav areas marked with modified travel costs, first is cost multiplier, second is max time
 	CountdownTimer m_simpleObstacleScanCooldown; // cooldown to avoid spamming scans and causing other issues
+	std::vector<std::pair<CHandle<CBaseEntity>, CountdownTimer>> m_ignoredEntities; // entities the bot is ignoring (IE: items failed to reach).
+	CountdownTimer m_slowUpdateTimer; // timer for slow updates
 
 	inline static float s_standingJumpBoost{ 30.0f };
 	inline static float s_crouchedJumpBoost{ 120.0f };
@@ -914,27 +934,33 @@ inline bool IMovement::IsControllingMovements() const
 	{
 		return true; // take full control when doing ladder operations
 	}
-	else if (m_elevatorState != NOT_USING_ELEVATOR)
+
+	if (m_elevatorState != NOT_USING_ELEVATOR)
 	{
 		return true; // take full control when doing elevator operations
 	}
-	else if (m_obstacleBreakData.IsBreakingObstacle())
+
+	if (m_obstacleBreakData.IsBreakingObstacle())
 	{
 		return true; // take full control when breaking an obstacle on my path
 	}
-	else if (m_counterStrafeTimer.HasStarted() && !m_counterStrafeTimer.IsElapsed())
+
+	if (m_counterStrafeTimer.HasStarted() && !m_counterStrafeTimer.IsElapsed())
 	{
 		return true; // counter strafing
 	}
-	else if (m_isUsingCatapult) // using catapult, block standard pathing
+
+	if (m_isUsingCatapult) // using catapult, block standard pathing
 	{
 		return true;
 	}
-	else if (IsStrafeJumping())
+
+	if (IsStrafeJumping())
 	{
 		return true;
 	}
-	else if (m_pushLadderData.IsActive())
+
+	if (m_pushLadderData.IsActive())
 	{
 		return true;
 	}

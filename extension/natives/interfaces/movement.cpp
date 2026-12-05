@@ -304,25 +304,69 @@ namespace natives::bots::interfaces::movement
 		iface->SetDesiredSpeed(speed);
 		return 0;
 	}
+	static cell_t AddEntityToIgnoreList(IPluginContext* context, const cell_t* params)
+	{
+		IMovement* iface = pawnutils::UnsafeCastPawnAddressToObject<IMovement>(context, params, 1);
+
+		if (!iface)
+		{
+			context->ReportError("NULL bot interface!");
+			return 0;
+		}
+
+		CBaseEntity* entity = pawnutils::ReadEntity(context, params, 2);
+
+		if (entity == nullptr)
+		{
+			return 0;
+		}
+
+		float duration = pawnutils::ReadFloat(params, 3);
+		bool update = params[4] != 0;
+
+		iface->AddEntityToIgnoreList(entity, duration, update);
+		return 0;
+	}
+	static cell_t IsEntityInIgnoreList(IPluginContext* context, const cell_t* params)
+	{
+		IMovement* iface = pawnutils::UnsafeCastPawnAddressToObject<IMovement>(context, params, 1);
+
+		if (!iface)
+		{
+			context->ReportError("NULL bot interface!");
+			return 0;
+		}
+
+		CBaseEntity* entity = pawnutils::ReadEntity(context, params, 2);
+
+		if (entity == nullptr)
+		{
+			return 0;
+		}
+
+		return pawnutils::ReturnBool(iface->IsEntityInIgnoreList(entity));
+	}
 
 	void setup(std::vector<sp_nativeinfo_t>& nv)
 	{
 		sp_nativeinfo_t list[] = {
 			/* IMovement */
-			{ "NavBotMovementInterface.IsPotentiallyTraversable", IsPotentiallyTraversable},
-			{ "NavBotMovementInterface.IsStuck", IsStuck},
-			{ "NavBotMovementInterface.GetStuckDuration", GetStuckDuration},
-			{ "NavBotMovementInterface.IsAreaTraversable", IsAreaTraversable},
-			{ "NavBotMovementInterface.ClearStuckStatus", ClearStuckStatus},
-			{ "NavBotMovementInterface.ClimbUpToLedge", ClimbUpToLedge},
-			{ "NavBotMovementInterface.DoubleJumpToLedge", DoubleJumpToLedge},
-			{ "NavBotMovementInterface.JumpAcrossGap", JumpAcrossGap},
-			{ "NavBotMovementInterface.BlastJumpTo", BlastJumpTo},
-			{ "NavBotMovementInterface.BreakObstacle", BreakObstacle},
-			{ "NavBotMovementInterface.AddDeadArea", AddDeadArea},
-			{ "NavBotMovementInterface.AddCostModArea", AddCostModArea},
-			{ "NavBotMovementInterface.MoveTowards", MoveTowards},
-			{ "NavBotMovementInterface.SetDesiredSpeed", SetDesiredSpeed},
+			{ "NavBotMovementInterface.IsPotentiallyTraversable", IsPotentiallyTraversable },
+			{ "NavBotMovementInterface.IsStuck", IsStuck },
+			{ "NavBotMovementInterface.GetStuckDuration", GetStuckDuration },
+			{ "NavBotMovementInterface.IsAreaTraversable", IsAreaTraversable },
+			{ "NavBotMovementInterface.ClearStuckStatus", ClearStuckStatus },
+			{ "NavBotMovementInterface.ClimbUpToLedge", ClimbUpToLedge },
+			{ "NavBotMovementInterface.DoubleJumpToLedge", DoubleJumpToLedge },
+			{ "NavBotMovementInterface.JumpAcrossGap", JumpAcrossGap },
+			{ "NavBotMovementInterface.BlastJumpTo", BlastJumpTo },
+			{ "NavBotMovementInterface.BreakObstacle", BreakObstacle },
+			{ "NavBotMovementInterface.AddDeadArea", AddDeadArea },
+			{ "NavBotMovementInterface.AddCostModArea", AddCostModArea },
+			{ "NavBotMovementInterface.MoveTowards", MoveTowards },
+			{ "NavBotMovementInterface.SetDesiredSpeed", SetDesiredSpeed },
+			{ "NavBotMovementInterface.AddEntityToIgnoreList", AddEntityToIgnoreList },
+			{ "NavBotMovementInterface.IsEntityInIgnoreList", IsEntityInIgnoreList },
 		};
 
 		nv.insert(nv.end(), std::begin(list), std::end(list));

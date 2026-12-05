@@ -122,4 +122,24 @@ methodmap NavBotMovementInterface < NavBotBotInterface
 	 * @param speed			Speed the bot will move at.
 	 */
 	public static native void SetDesiredSpeed(Address ptr, const float speed);
+	/**
+	 * Adds and/or updates an entity to the bot ignore list.
+	 * This list is used to store entities the bot failed to reach.
+	 * 
+	 * @param ptr			Pointer to the movement interface.
+	 * @param entity		Index of the entity to ignore.
+	 * @param duration		How long to ignore this entity for in seconds. Zero or negative durations are silently ignored.
+	 * @param update		If true, updates the ignore time of an existing entity, does nothing if false and the entity already is being ignored.
+	 * @error				Bad interface ptr, invalid entity passed.
+	 */
+	public static native void AddEntityToIgnoreList(Address ptr, int entity, float duration, bool update = true);
+	/**
+	 * Queries if the given entity is in the bot's ignore list.
+	 * 
+	 * @param ptr			Pointer to the movement interface.
+	 * @param entity		Index of the entity to ignore.
+	 * @return				True if the entity is ignored by the bot, false otherwise.
+	 * @error				Bad interface ptr, invalid entity passed.
+	 */
+	public static native bool IsEntityInIgnoreList(Address ptr, int entity);
 }

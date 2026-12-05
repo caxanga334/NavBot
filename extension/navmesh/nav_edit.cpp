@@ -3792,7 +3792,7 @@ void CNavMesh::CommandNavLadderFlip( void )
 	m_markedCorner = NUM_CORNERS;	// clear the corner selection
 }
 
-CON_COMMAND(sm_nav_offmesh_list_all, "List all available 'Link' connection types.")
+CON_COMMAND(sm_nav_offmesh_list_all_types, "List all available 'Link' connection types.")
 {
 	Msg("Off-Mesh Connection Types: \n");
 	for (int i = 1; i < static_cast<int>(OffMeshConnectionType::MAX_OFFMESH_CONNECTION_TYPES); i++)
