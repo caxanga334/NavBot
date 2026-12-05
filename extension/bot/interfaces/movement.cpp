@@ -29,6 +29,9 @@ static ConVar sm_navbot_movement_catapult_speed("sm_navbot_movement_catapult_spe
 static ConVar sm_navbot_movement_strafejump_max_angle("sm_navbot_movement_strafe_jump_max_angle", "75.0", FCVAR_GAMEDLL, "Maximum strafe angle for strafe jumps.");
 static ConVar sm_navbot_movement_strafejump_look_angle_offset("sm_navbot_movement_strafe_look_angle_offset", "15.0", FCVAR_GAMEDLL, "Angle offset for strafe jump look.");
 static ConVar sm_navbot_movement_stuck_log("sm_navbot_movement_stuck_log", "0", FCVAR_GAMEDLL, "Log every bot stuck event to SourceMod's log file.");
+static ConVar sm_navbot_movement_watch_climb("sm_navbot_movement_watch_climb", "2.0", FCVAR_GAMEDLL,
+	"Controls the movement interface watch for climb distance (Bot hull width multiplied by this convar)");
+static ConVar sm_navbot_movement_jump_aligned_dot("sm_navbot_movement_jump_aligned_dot", "0.8", FCVAR_GAMEDLL, "Dot product result to consider a jump to be aligned.");
 
 CMovementTraverseFilter::CMovementTraverseFilter(CBaseBot* bot, IMovement* mover, const bool now) :
 	trace::CTraceFilterSimple(bot->GetEntity(), mover->GetMovementCollisionGroup())
@@ -433,7 +436,7 @@ void IMovement::MoveTowards(const Vector& pos, const int weight)
 
 	// Build direction vector towards goal
 	Vector2D to = (pos - me->GetAbsOrigin()).AsVector2D();
-	float distancetogoal = to.NormalizeInPlace();
+	to.NormalizeInPlace();
 
 	float ahead = to.Dot(forward);
 	float side = to.Dot(right);
@@ -535,11 +538,12 @@ void IMovement::MoveTowards(const Vector& pos, const int weight)
 	}
 }
 
-void IMovement::DoWaterMove(const Vector& pos, const bool raiseHeight, const bool exitingwater, const int weight)
+void IMovement::DoWaterMove(const Vector& pos, const bool exitingwater, const int weight)
 {
 	CBaseBot* bot = GetBot<CBaseBot>();
 	Vector origin = bot->GetAbsOrigin();
-	const float heightDifference = std::abs(origin.z - pos.z);
+	// Z difference between the bot's current position and the move goal. If positive, the bot is above, else below
+	const float heightDifference = origin.z - pos.z;
 	const float distance2D = (origin - pos).AsVector2D().Length();
 	const float heightTolerance = GetStepHeight();
 	IPlayerController* input = bot->GetControlInterface();
@@ -550,10 +554,16 @@ void IMovement::DoWaterMove(const Vector& pos, const bool raiseHeight, const boo
 		FaceTowards(pos + Vector(0.0f, 0.0f, navgenparams->human_crouch_eye_height), true);
 	}
 
-	// need to move up or down?
-	if (heightDifference >= heightTolerance)
+	if (bot->IsDebugging(BOTDEBUG_MOVEMENT))
 	{
-		if (raiseHeight || exitingwater)
+		bot->DebugPrintToConsole(0, 255, 255, "%s DO WATER MOVE GOAL <%s> HEIGHT DIFFERENCE %g EXITING WATER %s\n", bot->GetDebugIdentifier(), 
+			UtilHelpers::textformat::FormatVector(pos), heightDifference, UtilHelpers::textformat::FormatBool(exitingwater));
+	}
+
+	// need to move up or down?
+	if (std::abs(heightDifference) >= heightTolerance)
+	{
+		if (heightDifference < 0.0f || exitingwater)
 		{
 			input->PressMoveUpButton();
 		}
@@ -740,7 +750,7 @@ void IMovement::DetermineIdealPostureForPath(const CMeshNavigator* path)
 #endif // EXT_VPROF_ENABLED
 
 	CBaseBot* bot = GetBot<CBaseBot>();
-	const float watchForClimbRange = GetHullWidth() * 2.0f;
+	const float watchForClimbRange = GetHullWidth() * sm_navbot_movement_watch_climb.GetFloat();
 
 	// if the bot is going to jump, don't crouch.
 	if (path->IsDiscontinuityAhead(bot, AIPath::SegmentType::SEGMENT_CLIMB_UP, watchForClimbRange) ||
@@ -988,7 +998,7 @@ bool IMovement::IsClimbPossible(const Vector& landingGoal, const Vector& landing
 
 	if (nav)
 	{
-		float watchForClimbRange = GetHullWidth() * 2.0f;
+		float watchForClimbRange = GetHullWidth() * sm_navbot_movement_watch_climb.GetFloat();
 
 		if (!nav->IsDiscontinuityAhead(me, segtype, watchForClimbRange))
 		{
@@ -1015,7 +1025,7 @@ bool IMovement::ClimbUpToLedge(const Vector& landingGoal, const Vector& landingF
 	CBaseBot* me = GetBot<CBaseBot>();
 
 	// 60 degress tolerance ( t = cos(deg2rad(60)) )
-	if (!me->IsMovingTowards2D(landingGoal, 0.5f))
+	if (!me->IsMovingTowards2D(landingGoal, sm_navbot_movement_jump_aligned_dot.GetFloat()))
 	{
 		// Cheat: bot is not aliged, manually correct their velocity.
 		Vector velocity = me->GetAbsVelocity();
@@ -1322,10 +1332,14 @@ bool IMovement::IsEntityTraversable(CBaseEntity* entity, const bool now) const
 		switch (solidity)
 		{
 		case entities::HFuncBrush::BRUSHSOLID_TOGGLE:
-			[[fallthrough]];
+		{
+			// Consider as passable if FSOLID_NOT_SOLID is set.
+			return (reinterpret_cast<IServerUnknown*>(entity)->GetCollideable()->GetSolidFlags() & FSOLID_NOT_SOLID) != 0;
+		}
 		case entities::HFuncBrush::BRUSHSOLID_NEVER:
 			return true;
 		case entities::HFuncBrush::BRUSHSOLID_ALWAYS:
+			[[fallthrough]];
 		default:
 			return false;
 		}

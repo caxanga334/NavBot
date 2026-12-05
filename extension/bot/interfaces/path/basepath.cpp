@@ -603,8 +603,12 @@ bool CPath::ProcessWaterPath(CBaseBot* bot, const size_t index, const Vector& st
 	VPROF_BUDGET("CPath::ProcessWaterPath", "NavBot");
 #endif // EXT_VPROF_ENABLED
 
+	const Vector offset(0.0f, 0.0f, bot->GetMovementInterface()->GetStepHeight() * 0.5f);
+	// Experimental: Query in real time using engine trace, hopefully not too expensive, as this actually support maps with dynamic water levels.
+	const bool toUnderWater = trace::isinwater(to->goal + offset);
+
 	// When going from land to underwater, the bot enters a loop of going back to land and entering water
-	if (index <= 1 && to->area->IsUnderwater())
+	if (index <= 1 && toUnderWater)
 	{
 		if (bot->IsUnderWater())
 		{
@@ -615,14 +619,20 @@ bool CPath::ProcessWaterPath(CBaseBot* bot, const size_t index, const Vector& st
 		}
 	}
 
-	const bool fromUnderwater = from->area->IsUnderwater();
+	bool fromUnderwater = trace::isinwater(from->goal + offset);
 
 	if (!fromUnderwater)
 	{
-		return false;
-	}
+		// the nav area could be on the water surface and the offset may cause it to miss
+		Vector ground = trace::getground(from->goal);
+		ground.z += 1.0f;
+		fromUnderwater = trace::isinwater(ground);
 
-	const bool toUnderWater = to->area->IsUnderwater();
+		if (!fromUnderwater)
+		{
+			return false;
+		}
+	}
 
 	Vector fromPos = from->goal;
 	fromPos.z = from->area->GetZ(fromPos);

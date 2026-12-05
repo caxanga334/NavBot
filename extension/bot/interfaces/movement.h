@@ -304,7 +304,7 @@ public:
 	 */
 	virtual void MoveTowards(const Vector& pos, const int weight = MOVEWEIGHT_DEFAULT);
 	// Handles water movement.
-	void DoWaterMove(const Vector& pos, const bool raiseHeight, const bool exitingwater = false, const int weight = MOVEWEIGHT_DEFAULT);
+	void DoWaterMove(const Vector& pos, const bool exitingwater = false, const int weight = MOVEWEIGHT_DEFAULT);
 	/**
 	 * @brief Makes the bot airstrafe towards a specific position.
 	 * @param pos Position to airstrafe to.

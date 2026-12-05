@@ -283,6 +283,15 @@ namespace trace
 	{
 		return enginetrace->GetPointContents(point);
 	}
+	/**
+	 * @brief Checks via engine trace if the given point is in water.
+	 * @param point Position to test for water.
+	 * @return True if underwater, false otherwise.
+	 */
+	inline bool isinwater(const Vector& point)
+	{
+		return (pointcontents(point) & MASK_WATER) != 0;
+	}
 
 	/**
 	 * @brief Checks if a specific point is within this entity's zone

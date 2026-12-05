@@ -676,10 +676,18 @@ const BotPathSegment* CMeshNavigator::CheckSkipPath(CBaseBot* bot, const BotPath
 
 bool CMeshNavigator::HandleWaterMove(CBaseBot* bot, Vector& goalPos, const BotPathSegment* seg)
 {
-	if (AIPath::IsWaterSegment(seg->type))
+	if (bot->GetWaterLevel() >= static_cast<int>(entityprops::WaterLevel::WL_Waist))
 	{
-		bot->GetMovementInterface()->DoWaterMove(goalPos,
-			seg->type == AIPath::SegmentType::SEGMENT_WATER_RAISE, seg->type == AIPath::SegmentType::SEGMENT_WATER_EXIT, IMovement::MOVEWEIGHT_NAVIGATOR);
+		const Vector offset(0.0f, 0.0f, bot->GetMovementInterface()->GetStepHeight() * 0.5f);
+
+		if (trace::isinwater(seg->goal + offset))
+		{
+			bot->GetMovementInterface()->DoWaterMove(seg->goal, false, IMovement::MOVEWEIGHT_NAVIGATOR);
+		}
+		else
+		{
+			bot->GetMovementInterface()->DoWaterMove(seg->goal, true, IMovement::MOVEWEIGHT_NAVIGATOR);
+		}
 
 		return true;
 	}
@@ -1940,7 +1948,7 @@ void CMeshNavigator::AdvanceGoalToNearest()
 		return;
 	}
 
-	if (start->type == AIPath::SegmentType::SEGMENT_GROUND_NOSKIP)
+	if (start->type != AIPath::SegmentType::SEGMENT_GROUND)
 	{
 		return;
 	}
@@ -1954,7 +1962,8 @@ void CMeshNavigator::AdvanceGoalToNearest()
 
 	while (next != nullptr)
 	{
-		if (next->type == AIPath::SegmentType::SEGMENT_GROUND_NOSKIP) { break; }
+		// only skip ground segments
+		if (next->type != AIPath::SegmentType::SEGMENT_GROUND) { break; }
 		float dist = me->GetRangeTo(next->goal);
 
 		if (dist < best_distance)
