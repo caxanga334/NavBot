@@ -236,7 +236,7 @@ jobs:
           ls -lah
 
       - name: Create Pre-release
-        uses: softprops/action-gh-release@v3.0.0
+        uses: softprops/action-gh-release@v3
         if: contains(github.ref_name, 'pr') == true
         with:
           name: "NavBot ${{ github.ref_name }}"
@@ -247,7 +247,7 @@ jobs:
             upload/*.tar.gz
 
       - name: Create Release
-        uses: softprops/action-gh-release@v3.0.0
+        uses: softprops/action-gh-release@v3
         if: contains(github.ref_name, 'pr') == false
         with:
           name: "NavBot ${{ github.ref_name }}"
