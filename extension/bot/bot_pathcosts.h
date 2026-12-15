@@ -25,6 +25,7 @@ struct HumanMovementCaps_t
 		m_maxjumpheight = 0.0f;
 		m_maxdropheight = 0.0f;
 		m_maxgapjumpdistance = 0.0f;
+		m_gapheightdistmult = 0.0f;
 		m_maxdjheight = 0.0f;
 		m_candoublejump = false;
 	}
@@ -35,8 +36,20 @@ struct HumanMovementCaps_t
 	float m_maxjumpheight; // maximum crouch jump height, if greater than this, we have to double jump or impossible path if DJ is not a thing.
 	float m_maxdropheight; // maximum height we can drop, if greater than this, impossible path
 	float m_maxgapjumpdistance; // maximum length of a gap jump, if greather than this, impossible path
+	float m_gapheightdistmult; 
 	float m_maxdjheight; // maximum vertical height we can jump via double jump
 	bool m_candoublejump; // can we double jump?
+
+	float ComputeAdditionalGapJumpDistanceGain(const float deltaZ) const
+	{
+		// destination is above or at the current Z, no gain.
+		if (deltaZ >= 0.0f)
+		{
+			return 0.0f;
+		}
+
+		return std::abs(deltaZ) * m_gapheightdistmult;
+	}
 };
 
 /**
@@ -114,6 +127,8 @@ private:
 	bool CheckDrop(const CNavArea* toArea, const CNavArea* fromArea, const float deltaZ) const;
 	// Handles jumps and drops, returns false if an impossible path
 	bool HandleJumpsAndDrops(const CNavArea* toArea, const CNavArea* fromArea, float& dist) const;
+	// Check if a gap jump is possible. Return false if the jump is not possible and the path should be blocked.
+	bool CheckGapJump(const CNavArea* toArea, const CNavArea* fromArea, const float deltaZ) const;
 	// Calculates the distance between from and to. If this function returns a negative distance, this is an impossible path.
 	float ComputeDistance(const CNavArea* toArea, const CNavArea* fromArea, const CNavLadder* ladder, const NavOffMeshConnection* link, const CNavElevator* elevator, float length) const;
 };

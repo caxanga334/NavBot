@@ -33,7 +33,8 @@ public:
 class CBaseBotPathTestTask : public AITask<CBaseBot>
 {
 public:
-	CBaseBotPathTestTask()
+	CBaseBotPathTestTask(const Vector& goal) :
+		m_goal(goal)
 	{
 		m_failcount = 0;
 	}
@@ -74,17 +75,12 @@ TaskResult<CBaseBot> CBaseBotTestTask::OnTaskResume(CBaseBot* bot, AITask<CBaseB
 TaskEventResponseResult<CBaseBot> CBaseBotTestTask::OnDebugMoveToCommand(CBaseBot* bot, const Vector& moveTo)
 {
 	rootconsole->ConsolePrint("AI Event -- OnDebugMoveToHostCommand");
-	return TryPauseFor(new CBaseBotPathTestTask, PRIORITY_HIGH, "Event pause test!");
+	return TryPauseFor(new CBaseBotPathTestTask(moveTo), PRIORITY_HIGH, "Event pause test!");
 }
 
 TaskResult<CBaseBot> CBaseBotPathTestTask::OnTaskStart(CBaseBot* bot, AITask<CBaseBot>* pastTask)
 {
-	edict_t* host = gamehelpers->EdictOfIndex(1); // get listen server host
-	CBaseExtPlayer player(host);
 	CBaseBotPathCost cost(bot);
-
-	m_goal = player.GetAbsOrigin();
-	m_nav.SetSkipAheadDistance(350.0f);
 
 	bool result = m_nav.ComputePathToPosition(bot, m_goal, cost);
 

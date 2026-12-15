@@ -162,6 +162,7 @@ void CMeshNavigator::Update(CBaseBot* bot)
 	}
 
 	mover->DetermineIdealPostureForPath(this);
+	mover->AdjustMovementTypeForPath(this);
 	mover->AdjustSpeedForPath(this);
 
 	if (m_obstacleScanTimer.IsElapsed())
@@ -303,7 +304,7 @@ void CMeshNavigator::Update(CBaseBot* bot)
 		}
 
 		// move bot along path
-		mover->MoveTowards(goalPos, IMovement::MOVEWEIGHT_NAVIGATOR);
+		mover->MoveTowards(goalPos, IMovement::MOVEWEIGHT_NAVIGATOR, IMovement::ALLOW_AIRSTRAFING_MOVEMENT);
 		SetMoveToPos(goalPos);
 	}
 

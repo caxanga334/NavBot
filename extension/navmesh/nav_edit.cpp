@@ -4988,11 +4988,21 @@ void CNavMesh::CommandNavMeasureDistance()
 
 		float range = (c1 - c2).Length();
 		float range2D = (c1 - c2).Length2D();
-		META_CONPRINTF("Range (Portal): \n  3D: %g\n  2D: %g\n", range, range2D);
+		float height = (c2.z - c1.z);
+		META_CONPRINTF("Range (Portal): \n  3D: %g\n  2D: %g\n  Height Change: %g\n", range, range2D, height);
 		debugoverlay->AddLineOverlay(c1, c2, 0, 200, 0, true, 30.0f);
 		NDebugOverlay::Cross3D(c1, 5.0f, 255, 0, 0, true, 30.0f);
 		NDebugOverlay::Cross3D(c2, 5.0f, 255, 0, 0, true, 30.0f);
 	}
+
+	if (first->HasAnyConnectionsTo(second))
+	{
+		float adjheight = first->ComputeAdjacentConnectionHeightChange(second);
+		float adjgap = first->ComputeAdjacentConnectionGapDistance(second);
+		META_CONPRINTF("Adjacent Connection Height Change: %g\n", adjheight);
+		META_CONPRINTF("Adjacent Connection Gap Distance: %g\n", adjgap);
+	}
+
 
 	PlayEditSound(CNavMesh::EditSoundType::SOUND_GENERIC_BLIP);
 }

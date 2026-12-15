@@ -16,7 +16,7 @@ public:
 	float GetMaxDropHeight() const override;
 
 	/* GameMovement limits the speed for us, always use max */
-	virtual float GetWalkSpeed() const override { return GetMaxSpeed(); }
+	float GetWalkSpeed() const override { return GetMaxSpeed(); }
 
 protected:
 

@@ -32,6 +32,10 @@ static ConVar sm_navbot_movement_stuck_log("sm_navbot_movement_stuck_log", "0", 
 static ConVar sm_navbot_movement_watch_climb("sm_navbot_movement_watch_climb", "2.0", FCVAR_GAMEDLL,
 	"Controls the movement interface watch for climb distance (Bot hull width multiplied by this convar)");
 static ConVar sm_navbot_movement_jump_aligned_dot("sm_navbot_movement_jump_aligned_dot", "0.8", FCVAR_GAMEDLL, "Dot product result to consider a jump to be aligned.");
+static ConVar sm_navbot_movement_gapjump_sprint_lookahead_dist("sm_navbot_movement_gapjump_sprint_lookahead_mult", "3.0", FCVAR_GAMEDLL,
+	"Gap jump sprint lookahead distance multiplier. (Final value is the hull width multiplied by this)");
+static ConVar sm_navbot_movement_ladder_enemy_range("sm_navbot_movement_ladder_enemy_range", "256.0", FCVAR_GAMEDLL, 
+	"If a visible enemy is this close to the bot while climbing a ladder, they will stop to attack the enemy.");
 
 CMovementTraverseFilter::CMovementTraverseFilter(CBaseBot* bot, IMovement* mover, const bool now) :
 	trace::CTraceFilterSimple(bot->GetEntity(), mover->GetMovementCollisionGroup())
@@ -196,6 +200,13 @@ void IMovement::Update()
 	CBaseBot* me = GetBot<CBaseBot>();
 	m_maxspeed = me->GetMaxSpeed();
 
+	if (m_autoResetMT && m_MTRequestTimer.HasStarted() && m_MTRequestTimer.IsElapsed())
+	{
+		m_MTRequestTimer.Invalidate();
+		m_autoResetMT = false;
+		ChangeMovementType(GetDefaultMovementType());
+	}
+
 	StuckMonitor();
 	ObstacleBreakUpdate();
 	TraverseLadder();
@@ -305,7 +316,7 @@ void IMovement::Update()
 			}
 		}
 
-		MoveTowards(m_landingGoal, MOVEWEIGHT_CRITICAL);
+		MoveTowards(m_landingGoal, MOVEWEIGHT_CRITICAL, ALLOW_AIRSTRAFING_MOVEMENT);
 	}
 	else if (m_isJumping) // for simple jumps
 	{
@@ -405,11 +416,17 @@ void IMovement::SetDesiredSpeed(float speed)
 	m_desiredspeed = std::clamp(speed, 0.0f, m_maxspeed);
 }
 
-void IMovement::MoveTowards(const Vector& pos, const int weight)
+void IMovement::MoveTowards(const Vector& pos, const int weight, const bool allowAirStrafe)
 {
 #ifdef EXT_VPROF_ENABLED
 	VPROF_BUDGET("IMovement::MoveTowards", "NavBot");
 #endif // EXT_VPROF_ENABLED
+
+	if (allowAirStrafe && !IsOnGround())
+	{
+		AirStrafeTowards(pos, true, weight);
+		return;
+	}
 
 	if (m_lastMoveWeight > weight)
 	{
@@ -637,6 +654,7 @@ void IMovement::AirStrafeTowards(const Vector& pos, const bool allowBraking, con
 	float yawDiff = input->GetYawDiff();
 	SetDesiredSpeed(GetMaxSpeed() * 2.0f);
 	input->PressCrouchButton();
+	int r = 0, b = 255, g = 255;
 
 	if (yawDiff > -45.0f && yawDiff < 45.0f)
 	{
@@ -645,10 +663,12 @@ void IMovement::AirStrafeTowards(const Vector& pos, const bool allowBraking, con
 			if (angDisparity > 0.0f)
 			{
 				input->PressMoveLeftButton();
+				b = 0;
 			}
 			else
 			{
 				input->PressMoveRightButton();
+				g = 0;
 			}
 		}
 	}
@@ -665,7 +685,13 @@ void IMovement::AirStrafeTowards(const Vector& pos, const bool allowBraking, con
 		if (dist2D - AIRBRAKE_BUFFER <= airBrakeProximity)
 		{
 			input->PressBackwardsButton();
+			r = 255;
 		}
+	}
+
+	if (me->IsDebugging(BOTDEBUG_MOVEMENT))
+	{
+		NDebugOverlay::VertArrow(origin, pos, 5.0f, r, g, b, 127, true, 0.1f);
 	}
 }
 
@@ -741,6 +767,30 @@ void IMovement::AdjustSpeedForPath(CMeshNavigator* path)
 
 	// adjust speed based on the path's curvature
 	SetDesiredSpeed(GetRunSpeed() + fabs(data.curvature) * (GetWalkSpeed() - GetRunSpeed()));
+}
+
+void IMovement::AdjustMovementTypeForPath(const CMeshNavigator* path)
+{
+#ifdef EXT_VPROF_ENABLED
+	VPROF_BUDGET("IMovement::AdjustMovementTypeForPath", "NavBot");
+#endif // EXT_VPROF_ENABLED
+
+	auto goal = path->GetGoalSegment();
+	CBaseBot* bot = GetBot();
+
+	if (goal)
+	{
+		if (goal->type == AIPath::SegmentType::SEGMENT_JUMP_OVER_GAP)
+		{
+			const float maxrange = GetHullWidth() * sm_navbot_movement_gapjump_sprint_lookahead_dist.GetFloat();
+
+			if ((bot->GetAbsOrigin() - goal->goal).IsLengthLessThan(maxrange))
+			{
+				// always sprint to clear any gaps
+				RequestMovementTypeChange(MOVE_SPRINTING, MOVEREQUEST_PRIO_HIGH, 1.0f, true, "Sprinting for an incoming jump over gap!");
+			}
+		}
+	}
 }
 
 void IMovement::DetermineIdealPostureForPath(const CMeshNavigator* path)
@@ -1980,7 +2030,7 @@ void IMovement::OnDoneBreakingObstacle(CBaseEntity* obstacle, const bool istimed
 	me->GetControlInterface()->ReleaseAllAttackButtons();
 }
 
-bool IMovement::RequestMovementTypeChange(MovementType type, MovementRequestPriority priority, float duration, const char* reason)
+bool IMovement::RequestMovementTypeChange(MovementType type, MovementRequestPriority priority, float duration, const bool autoReset, const char* reason)
 {
 	CBaseBot* me = GetBot<CBaseBot>();
 
@@ -2004,6 +2054,7 @@ bool IMovement::RequestMovementTypeChange(MovementType type, MovementRequestPrio
 	{
 		m_lastMTRequestPriority = priority;
 		m_MTRequestTimer.Start(duration);
+		m_autoResetMT = autoReset;
 		return true;
 	}
 
@@ -2020,6 +2071,7 @@ bool IMovement::RequestMovementTypeChange(MovementType type, MovementRequestPrio
 
 	m_lastMTRequestPriority = priority;
 	m_MTRequestTimer.Start(duration);
+	m_autoResetMT = autoReset;
 	ChangeMovementType(type);
 
 	return true;
@@ -2374,6 +2426,12 @@ void IMovement::TraverseLadder()
 		return;
 	}
 
+	if (LadderHandleEnemy())
+	{
+		// Focus on the enemy
+		return;
+	}
+
 	LadderState newState;
 
 	switch (m_ladderFSM.GetState())
@@ -2569,7 +2627,7 @@ void IMovement::OnJumpComplete()
 		// the bot some times backtracks, either falling or entering a loop
 		// force the path to update it's goal position
 		me->UpdateLastKnownNavArea(true);
-		if (me->GetActiveNavigator()) { me->GetActiveNavigator()->AdvanceGoalToNearest(); }
+		if (me->GetActiveNavigator()) { me->GetActiveNavigator()->InvalidateAndRepath(); }
 	}
 
 	// jump complete
@@ -2712,6 +2770,36 @@ void IMovement::SlowUpdate()
 
 		return false;
 	});
+}
+
+bool IMovement::LadderHandleEnemy()
+{
+	const CKnownEntity* threat = GetBot()->GetSensorInterface()->GetPrimaryKnownThreat(ISensor::ONLY_VISIBLE_THREATS);
+
+	if (threat)
+	{
+		const Vector eyePos = GetBot()->GetEyeOrigin();
+		const Vector& lkp = threat->GetLastKnownPosition();
+
+		if ((eyePos - lkp).IsLengthLessThan(sm_navbot_movement_ladder_enemy_range.GetFloat()))
+		{
+			// ignore enemies below me when going up
+			if (m_ladderFSM.GetState() == LadderState::USING_LADDER_UP && lkp.z < eyePos.z)
+			{
+				return false;
+			}
+
+			// ignore enemies above me when going down
+			if (m_ladderFSM.GetState() == LadderState::USING_LADDER_DOWN && lkp.z > eyePos.z)
+			{
+				return false;
+			}
+
+			return true;
+		}
+	}
+
+	return false;
 }
 
 // approach a ladder that we will go up
@@ -3909,6 +3997,7 @@ void IMovement::_Reset()
 	m_movementType = IMovement::MovementType::MOVE_RUNNING;
 	m_lastMTRequestPriority = IMovement::MovementRequestPriority::MOVEREQUEST_PRIO_LOW;
 	m_MTRequestTimer.Invalidate();
+	m_autoResetMT = false;
 	m_deadAreas.clear();
 	m_costModAreas.clear();
 	m_pushLadderData.Reset();

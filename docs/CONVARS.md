@@ -19,6 +19,10 @@ List of console variables for NavBot.
 |sm_navbot_path_break_enemy_visible|If enabled, bots will break obstacles on their path while enemies are visible.|Integer|N/A|
 |sm_navbot_aim_stability_max_rate|Maximum angle change rate to consider the bot aim to be stable.|Float|N/A|
 |sm_navbot_bot_name_prefix|Prefix to add to bot names.|String|N/A|
+|sm_navbot_movement_watch_climb|Multiplier for the distance to watch for incoming climb/jumps. (hull width multiplied by this cvar)|Float|N/A|
+|sm_navbot_movement_jump_aligned_dot|Dot product result must be equal or greater than this cvar value to consider the bot to be aligned fora jump.|Float|N/A|
+|sm_navbot_movement_gapjump_sprint_lookahead_mult|Multiplier for the distance to watch for when to start sprinting for gap jumps. (hull width multiplied by this cvar)|Float|N/A|
+|sm_navbot_movement_ladder_enemy_range|Maximum distance to care about enemies while climbing a ladder.|Float|N/A|
 
 
 # Game Specific ConVars

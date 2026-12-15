@@ -62,7 +62,7 @@ jobs:
 
       - name: Setup Python
         if: runner.os == 'Windows'
-        uses: actions/setup-python@v7.0.0
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
   
@@ -87,7 +87,7 @@ jobs:
           echo "${{ steps.path_helper.outputs.userbins }}" >> "$GITHUB_PATH"
 
       - name: Fetch Metamod:Source ${{ matrix.meta_branch }}
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
         with:
           repository: alliedmodders/metamod-source
           ref: ${{ matrix.meta_branch }}
@@ -95,7 +95,7 @@ jobs:
           submodules: recursive
     
       - name: Fetch SourceMod ${{ matrix.sm_branch }}
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
         with:
           repository: alliedmodders/sourcemod
           ref: ${{ matrix.sm_branch }}
@@ -116,7 +116,7 @@ jobs:
           ls -lah
 
       - name: Fetch Extension
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
         with:
           path: navbot
           submodules: recursive
@@ -138,7 +138,7 @@ jobs:
           ambuild
 
       - name: Get commit SHA
-        uses: benjlevesque/short-sha@v4.0
+        uses: benjlevesque/short-sha@v5.0
         id: short-sha
 
       - name: Name Package
@@ -149,14 +149,14 @@ jobs:
           echo "symbols=navbot-symbols-${{ matrix.os }}-sm-${{ matrix.sm }}-${{ steps.short-sha.outputs.sha }}" >> $GITHUB_OUTPUT
 
       - name: Upload Extension as Artifact
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.pkgname.outputs.name }}
           path: |
               navbot/build/package/*
 
       - name: Upload Debugging Symbols Artifact
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.pkgname.outputs.symbols }}
           path: |
@@ -181,35 +181,35 @@ jobs:
           mkdir -p ${{ github.workspace }}/download/symbols/files/
 
       - name: Download Artifacts (Windows - Stable)
-        uses: actions/download-artifact@v8.0.1
+        uses: actions/download-artifact@v8
         with:
           pattern: 'navbot-windows-sm-stable*'
           merge-multiple: true
           path: ${{ github.workspace }}/download/windows/stable
 
       - name: Download Artifacts (Windows - Dev)
-        uses: actions/download-artifact@v8.0.1
+        uses: actions/download-artifact@v8
         with:
           pattern: 'navbot-windows-sm-dev*'
           merge-multiple: true
           path: ${{ github.workspace }}/download/windows/dev
 
       - name: Download Artifacts (Linux - Stable)
-        uses: actions/download-artifact@v8.0.1
+        uses: actions/download-artifact@v8
         with:
           pattern: 'navbot-linux-sm-stable*'
           merge-multiple: true
           path: ${{ github.workspace }}/download/linux/stable
 
       - name: Download Artifacts (Linux - Dev)
-        uses: actions/download-artifact@v8.0.1
+        uses: actions/download-artifact@v8
         with:
           pattern: 'navbot-linux-sm-dev*'
           merge-multiple: true
           path: ${{ github.workspace }}/download/linux/dev
 
       - name: Download Debugging Symbols
-        uses: actions/download-artifact@v8.0.1
+        uses: actions/download-artifact@v8
         with:
           pattern: 'navbot-symbols*'
           merge-multiple: false

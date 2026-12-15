@@ -13,6 +13,7 @@ void HumanMovementCaps_t::Init(IMovement* movement)
 	m_maxdjheight = movement->GetMaxDoubleJumpHeight();
 	m_maxdropheight = movement->GetMaxDropHeight();
 	m_maxgapjumpdistance = movement->GetMaxGapJumpDistance();
+	m_gapheightdistmult = movement->GetGapJumpDistanceVerticalGainMultiplier();
 	m_candoublejump = movement->IsAbleToDoubleJump();
 }
 
@@ -156,9 +157,20 @@ bool IGroundPathCost::HandleJumpsAndDrops(const CNavArea* toArea, const CNavArea
 		return false;
 	}
 
-	float gap = fromArea->ComputeAdjacentConnectionGapDistance(toArea);
+	if (!CheckGapJump(toArea, fromArea, deltaZ))
+	{
+		return false;
+	}
 
-	if (gap >= m_movecaps.m_maxgapjumpdistance)
+	return true;
+}
+
+bool IGroundPathCost::CheckGapJump(const CNavArea* toArea, const CNavArea* fromArea, const float deltaZ) const
+{
+	const float gap = fromArea->ComputeAdjacentConnectionGapDistance(toArea);
+	const float maxgap = m_movecaps.ComputeAdditionalGapJumpDistanceGain(deltaZ) + m_movecaps.m_maxgapjumpdistance;
+
+	if (gap >= maxgap)
 	{
 		return false; // can't jump over this gap
 	}

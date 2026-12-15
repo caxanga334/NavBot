@@ -53,7 +53,7 @@ class CTraceFilterOnlyActors : public trace::CTraceFilterSimple
 public:
 	CTraceFilterOnlyActors(CBaseEntity* pPassEnt, int collisionGroup);
 
-	virtual TraceType_t	GetTraceType() const override
+	TraceType_t	GetTraceType() const override
 	{
 		return TRACE_ENTITIES_ONLY;
 	}
@@ -268,6 +268,8 @@ public:
 	virtual float GetMaxDoubleJumpHeight() const { return 0.0f; }
 	// Max distance between a (horizontal) gap that the bot is able to jump
 	virtual float GetMaxGapJumpDistance() const { return 200.0f; } // 200 is a generic safe value that should be compatible with most mods
+	// Multiplier for the additional gap distance a bot can cover due to height difference.
+	virtual float GetGapJumpDistanceVerticalGainMultiplier() const { return 0.8f; }
 	// Max height a player can safely fall
 	virtual float GetMaxDropHeight() const { return 450.0f; }
 	inline virtual float GetTraversableSlopeLimit() const { return 0.6f; }
@@ -301,8 +303,11 @@ public:
 	 * @brief Instructs the movement interface to generate the inputs necessary to cause the bot to move towars the given position.
 	 * @param pos Position to move towards.
 	 * @param weight Move call weight. If another call was made with a higher weight than the current call, then the current is ignored.
+	 * @param allowAirStrafe If true, handles the movement differently if the bot is in the air (NULL ground entity).
 	 */
-	virtual void MoveTowards(const Vector& pos, const int weight = MOVEWEIGHT_DEFAULT);
+	virtual void MoveTowards(const Vector& pos, const int weight = MOVEWEIGHT_DEFAULT, const bool allowAirStrafe = false);
+	// Allows airstafing in a MoveTowards calls.
+	static constexpr bool ALLOW_AIRSTRAFING_MOVEMENT = true;
 	// Handles water movement.
 	void DoWaterMove(const Vector& pos, const bool exitingwater = false, const int weight = MOVEWEIGHT_DEFAULT);
 	/**
@@ -331,6 +336,11 @@ public:
 	 * @param path Path navigator that called this.
 	 */
 	virtual void AdjustSpeedForPath(CMeshNavigator* path);
+	/**
+	 * @brief Called by the navigator to adjust the bot movement type (walk, run, sprint) for the current path.
+	 * @param path Active navigator.
+	 */
+	virtual void AdjustMovementTypeForPath(const CMeshNavigator* path);
 	/**
 	 * @brief Called by the Navigator to determine if the bot needs to crouch for the path ahead.
 	 * @param path Path navigator that called this function.
@@ -557,10 +567,23 @@ public:
 	 * @param type Type to change to.
 	 * @param priority Request change priority.
 	 * @param duration Duration of the request.
+	 * @param autoReset If true, auto resets the movement type to the default after the timer is elapsed.
 	 * @param reason Optional reason for debugging purposes.
 	 * @return Returns true if the type was changed, false if the request was denied.
 	 */
-	virtual bool RequestMovementTypeChange(MovementType type, MovementRequestPriority priority, float duration, const char* reason = nullptr);
+	virtual bool RequestMovementTypeChange(MovementType type, MovementRequestPriority priority, float duration, const bool autoReset = false, const char* reason = nullptr);
+	/**
+	 * @brief Request the movement type to be changed. Note: Auto reset is off for this overload.
+	 * @param type Type to change to.
+	 * @param priority Request change priority.
+	 * @param duration Duration of the request.
+	 * @param reason Optional reason for debugging purposes.
+	 * @return Returns true if the type was changed, false if the request was denied.
+	 */
+	inline bool RequestMovementTypeChange(MovementType type, MovementRequestPriority priority, float duration, const char* reason = nullptr)
+	{
+		return RequestMovementTypeChange(type, priority, duration, false, reason);
+	}
 	/**
 	 * @brief Marks an area as 'dead'. (Dead areas are considered as an impossible path).
 	 * @param area Area to mark as dead end.
@@ -812,6 +835,10 @@ protected:
 	static constexpr auto SLOW_UPDATE_INTERVAL = 1.0f;
 	// Called at slow update intervals
 	virtual void SlowUpdate();
+	// Called to handle any enemies the bot may encounter using the same ladder. Return true to block ladder logic.
+	virtual bool LadderHandleEnemy();
+	// Gets the default movement type used.
+	virtual MovementType GetDefaultMovementType() const { return MovementType::MOVE_RUNNING; }
 
 private:
 	float m_speed; // Bot current speed
@@ -822,6 +849,7 @@ private:
 	float m_desiredspeed; // speed the bot wants to move at
 	bool m_isStopAndWait;
 	bool m_doJumpAssist;
+	bool m_autoResetMT; // Auto reset movement time after the time elapses
 	MovementType m_movementType;
 	MovementRequestPriority m_lastMTRequestPriority; // Last movement type request priority
 	CountdownTimer m_MTRequestTimer; // movement type request timer
