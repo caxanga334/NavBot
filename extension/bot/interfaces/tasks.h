@@ -124,6 +124,12 @@ public:
 		}
 	}
 
+	// Sets the next task to NULL without deleting it.
+	void ClearNextTask()
+	{
+		m_next = nullptr;
+	}
+
 private:
 	TaskResultType m_resulttype; // Task result type
 	AITask<BotClass>* m_next; // Optional pointer to another AI Task if needed for the given result (pause and switch)
@@ -601,6 +607,14 @@ public:
 	 * @return Task event response result.
 	 */
 	[[nodiscard]] TaskEventResponseResult<BotClass> TryToMaintain(EventResultPriorityType priority = PRIORITY_DONT_CARE) const;
+
+	/**
+	 * @brief Converts a standard task result to an event response result.
+	 * @param priority Event response priority
+	 * @param result Task result to convert.
+	 * @return Event response result.
+	 */
+	[[nodiscard]] TaskEventResponseResult<BotClass> ConvertTaskResultToEventResponseResult(EventResultPriorityType priority, TaskResult<BotClass>& result) const;
 
 	/*
 	* Event functions. Override these to respond to an event.
@@ -1436,6 +1450,14 @@ template<typename BotClass>
 inline TaskEventResponseResult<BotClass> AITask<BotClass>::TryToMaintain(EventResultPriorityType priority) const
 {
 	return TaskEventResponseResult<BotClass>(priority, TASK_MAINTAIN, nullptr, nullptr);
+}
+
+template<typename BotClass>
+inline TaskEventResponseResult<BotClass> AITask<BotClass>::ConvertTaskResultToEventResponseResult(EventResultPriorityType priority, TaskResult<BotClass>& result) const
+{
+	auto task = result.GetNextTask();
+	result.ClearNextTask();
+	return TaskEventResponseResult<BotClass>(priority, result.GetType(), task, result.GetReason());
 }
 
 template<typename BotClass>
