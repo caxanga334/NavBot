@@ -444,7 +444,13 @@ public:
 			// NULL check not needed, AddEntityToIgnoreList does it already
 			CBaseEntity* item = m_it->Get();
 			bot->GetMovementInterface()->AddEntityToIgnoreList(item, modsettings->GetIgnoreFailedItemsTime());
-			AdvanceToNext();
+			
+			auto result = AdvanceToNext();
+
+			if (result.IsRequestingChange())
+			{
+				return AITask<BT>::ConvertTaskResultToEventResponseResult(PRIORITY_HIGH, result);
+			}
 		}
 
 		return AITask<BT>::TryToMaintain(PRIORITY_LOW);
@@ -463,7 +469,7 @@ private:
 	CountdownTimer m_letgoofbuttonstimer;
 	CountdownTimer m_timeoutTimer;
 
-	TaskResult<BT> AdvanceToNext()
+	[[nodiscard]] TaskResult<BT> AdvanceToNext()
 	{
 		m_it = std::next(m_it);
 		m_counter.Reset();
