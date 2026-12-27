@@ -345,6 +345,11 @@ void UtilHelpers::getEntityBounds(CBaseEntity* entity, Vector& mins, Vector& max
 	maxs = reinterpret_cast<IServerEntity*>(entity)->GetCollideable()->OBBMaxs();
 }
 
+const model_t* UtilHelpers::getEntityModel(CBaseEntity* entity)
+{
+	return reinterpret_cast<IServerUnknown*>(entity)->GetCollideable()->GetCollisionModel();
+}
+
 bool UtilHelpers::pointIsWithinTrigger(edict_t* pEntity, const Vector& vPoint)
 {
 #ifdef EXT_VPROF_ENABLED

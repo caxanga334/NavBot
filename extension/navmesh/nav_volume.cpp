@@ -142,7 +142,7 @@ void CNavVolume::Draw() const
 		if (pTargetEnt)
 		{
 			NDebugOverlay::EntityBounds(pTargetEnt, 255, 255, 0, 48, NDEBUG_PERSIST_FOR_ONE_TICK);
-			NDebugOverlay::EntityText(gamehelpers->EntityToBCompatRef(pTargetEnt), 0, "Target Entity", NDEBUG_PERSIST_FOR_ONE_TICK);
+			NDebugOverlay::EntityTextAtPosition(UtilHelpers::getEntityOrigin(pTargetEnt), 0, "Target Entity", NDEBUG_PERSIST_FOR_ONE_TICK);
 		}
 	}
 	else

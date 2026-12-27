@@ -97,6 +97,12 @@ namespace UtilHelpers
 	void getEntityBounds(edict_t* entity, Vector& mins, Vector& maxs);
 	void getEntityBounds(CBaseEntity* entity, Vector& mins, Vector& maxs);
 	/**
+	 * @brief Gets the pointer to the entity's collision model.
+	 * @param entity Entity to get the model from.
+	 * @return Model pointer
+	 */
+	const model_t* getEntityModel(CBaseEntity* entity);
+	/**
 	 * Checks if a point is within a trigger
 	 *
 	 * @param pEntity	The trigger entity

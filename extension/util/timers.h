@@ -21,7 +21,7 @@ public:
 
 	enum TimerFlags : std::uint8_t
 	{
-		TIEMRFLAG_NONE = 0,
+		TIMERFLAG_NONE = 0,
 		TIMERFLAG_REPEAT = 0x1, // Timer repeats until callbacks returns false or killed externally
 		TIMERFLAG_KEEP_BETWEEN_MAPS = 0x2, // Timer isn't removed on level transition
 	};
@@ -67,7 +67,7 @@ public:
 		{
 			m_interval = -1.0f;
 			m_nextFire = 0.0f;
-			m_flags = TimerFlags::TIEMRFLAG_NONE;
+			m_flags = TimerFlags::TIMERFLAG_NONE;
 		}
 	};
 
@@ -80,7 +80,7 @@ public:
 	 * @return Reference to timer (used to kill a timer outside it's callback)
 	 */
 	template <typename F>
-	TimerRef CreateTimer(F callback, float interval, TimerFlags flags = TimerFlags::TIEMRFLAG_NONE)
+	TimerRef CreateTimer(F callback, float interval, TimerFlags flags = TimerFlags::TIMERFLAG_NONE)
 	{
 		std::lock_guard lock(m_mutex);
 		std::any empty;
@@ -104,7 +104,7 @@ public:
 	 * @return Reference to timer (used to kill a timer outside it's callback)
 	 */
 	template <typename F, typename T>
-	TimerRef CreateTimer(F callback, T data, float interval, TimerFlags flags = TimerFlags::TIEMRFLAG_NONE)
+	TimerRef CreateTimer(F callback, T data, float interval, TimerFlags flags = TimerFlags::TIMERFLAG_NONE)
 	{
 		static_assert(std::is_copy_constructible_v<T>);
 		std::lock_guard lock(m_mutex);
