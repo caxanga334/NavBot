@@ -139,6 +139,8 @@ public:
 					return AITask<BotClass>::Done("Too many pathing failures!");
 				}
 			}
+
+			m_nav.StartRepathTimer();
 		}
 
 		m_nav.Update(bot);

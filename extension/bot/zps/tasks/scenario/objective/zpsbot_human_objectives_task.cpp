@@ -681,6 +681,7 @@ TaskResult<CZPSBot> CZPSBotObjectiveMoveToEntity::OnTaskUpdate(CZPSBot* bot)
 		Vector center = UtilHelpers::getWorldSpaceCenter(entity);
 		CZPSBotPathCost cost(bot, RouteType::FASTEST_ROUTE);
 		m_nav.ComputePathToPosition(bot, center, cost);
+		m_nav.StartRepathTimer();
 	}
 
 	m_nav.Update(bot);
