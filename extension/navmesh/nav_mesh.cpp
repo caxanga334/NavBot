@@ -1071,6 +1071,7 @@ void CNavMesh::RestartUpdateTimers()
 	m_invokeWaypointUpdateTimer.Start(CWaypoint::UPDATE_INTERVAL);
 	m_invokeVolumeUpdateTimer.Start(CNavVolume::UPDATE_INTERVAL);
 	m_invokeElevatorUpdateTimer.Start(CNavElevator::UPDATE_INTERVAL);
+	m_invokePrereqUpdateTimer.Start(CNavPrerequisite::UPDATE_INTERVAL);
 	m_updateNavBlockersTimer.Start(NAV_BLOCKERS_UPDATE_INTERVAL);
 	m_updateAvoidanceObstaclesTimer.Start(UPDATE_AVOIDANCE_OBSTACLES_INTERVAL);
 }
