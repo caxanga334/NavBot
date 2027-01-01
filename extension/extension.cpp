@@ -49,6 +49,7 @@
 #include "bot/interfaces/weapons/dynamic_priority_manager.h"
 #include "util/gamedata_const.h"
 #include "navmesh/nav_mesh.h"
+#include "rcnav/rc_nav_manager.h"
 #include "mod_loader.h"
 
 #ifdef EXT_GENERATED_BUILD
@@ -94,6 +95,7 @@ IServerTools* servertools = nullptr;
 IServerPluginHelpers* serverpluginhelpers = nullptr;
 IStaticPropMgrServer* staticpropmgr = nullptr;
 ISpatialPartition* partition = nullptr;
+IPhysicsCollision* physicscollision = nullptr;
 
 IBinTools* g_pBinTools = nullptr;
 ISDKTools* g_pSDKTools = nullptr;
@@ -269,6 +271,12 @@ bool NavBotExt::SDK_OnLoad(char* error, size_t maxlen, bool late)
 		return false;
 	}
 
+	if (!CRCNavmeshManager::InitGamedata(m_cfg_navbot))
+	{
+		ke::SafeStrcpy(error, maxlen, "Failed to initialize Recast gamedata!");
+		return false;
+	}
+
 	const char* value = m_cfg_navbot->GetKeyValue("HookPlayerRunCMD");
 
 	if (value)
@@ -371,6 +379,8 @@ void NavBotExt::SDK_OnUnload()
 	m_cfg_sdktools = nullptr;
 	m_cfg_sdkhooks = nullptr;
 
+	CRCNavmeshManager::s_instance = nullptr;
+
 	delete TheNavMesh;
 	TheNavMesh = nullptr;
 
@@ -431,11 +441,15 @@ void NavBotExt::SDK_OnAllLoaded()
 		}
 	}
 
+	CRCNavmeshManager::s_instance = std::make_unique<CRCNavmeshManager>();
+
 	entprops->Init(true);
 	sdkcalls->PostInit(); // setup the calls
 
 	extmanager->GetMod()->RegisterCommands();
 	TheNavMesh->RegisterCommands();
+
+	extmanager->GetMod()->CreateNavMeshes(CRCNavmeshManager::Get());
 
 #ifndef NO_SOURCEPAWN_API
 	spmanager->SetupHandles();
@@ -499,6 +513,7 @@ bool NavBotExt::SDK_OnMetamodLoad(ISmmAPI* ismm, char* error, size_t maxlen, boo
 #endif // SOURCE_ENGINE >= SE_ORANGEBOX
 	GET_V_IFACE_CURRENT(GetEngineFactory, staticpropmgr, IStaticPropMgrServer, INTERFACEVERSION_STATICPROPMGR_SERVER);
 	GET_V_IFACE_CURRENT(GetEngineFactory, partition, ISpatialPartition, INTERFACEVERSION_SPATIALPARTITION);
+	GET_V_IFACE_ANY(GetEngineFactory, physicscollision, IPhysicsCollision, VPHYSICS_COLLISION_INTERFACE_VERSION);
 
 	// Debugoverlay isn't available on dedicated servers.
 	debugoverlay = Utils::GetOptionalInterface<IVDebugOverlay>(ismm, ismm->GetEngineFactory(), VDEBUG_OVERLAY_INTERFACE_VERSION);
@@ -566,6 +581,7 @@ void NavBotExt::OnCoreMapStart(edict_t* pEdictList, int edictCount, int clientMa
 
 	librandom::ReSeedGlobalGenerators();
 	extmanager->OnMapStart();
+	CRCNavmeshManager::Get()->OnMapStart();
 	GamedataConstants::OnMapStart(m_cfg_navbot);
 	CTimerSystem::Get()->OnMapStart();
 }
@@ -577,6 +593,7 @@ void NavBotExt::OnCoreMapEnd()
 #endif // EXT_DEBUG
 
 	extmanager->OnMapEnd();
+	CRCNavmeshManager::Get()->OnMapEnd();
 	CTimerSystem::Get()->OnMapEnd();
 }
 
@@ -681,6 +698,13 @@ void NavBotExt::Hook_GameFrame(bool simulating)
 #ifdef EXT_VPROF_ENABLED
 	VPROF_BUDGET("NavBotExt::Hook_GameFrame", "NavBot");
 #endif // EXT_VPROF_ENABLED
+
+	CRCNavmeshManager* nmm = CRCNavmeshManager::Get();
+
+	if (nmm != nullptr)
+	{
+		nmm->Frame();
+	}
 
 	if (!simulating)
 	{

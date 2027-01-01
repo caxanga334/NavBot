@@ -1,5 +1,6 @@
 # vim: set sts=2 ts=8 sw=2 tw=99 et ft=python:
 import os
+from pprint import pprint
 
 def ResolveEnvPath(env, folder):
   if env in os.environ:
@@ -62,6 +63,9 @@ class ExtensionConfig(object):
     self.target_archs = set()
     self.sm_version = None
     self.ext_version = None
+    self.static_libs = []
+    self.static_incs = []
+    self.sdk_static = {}
 
     if builder.options.targets:
       target_archs = builder.options.targets.split(',')
@@ -178,7 +182,8 @@ class ExtensionConfig(object):
     elif cxx.family == 'msvc':
       self.configure_msvc(cxx)
 
-    self.configure_linktimeopt(cxx)
+    # Don't apply this globally
+    # self.configure_linktimeopt(cxx)
 
     if builder.options.opt != '1':
       # --enable-debug fails to compile so we consider non-optimized builds as debug
@@ -439,6 +444,25 @@ class ExtensionConfig(object):
     cxx = binary.compiler
     cxx.defines += ['EXT_GENERATED_BUILD']
     cxx.sourcedeps += self.ext_version
+
+  def add_static_libs(self, binary):
+    for task in self.static_libs:
+      if task.target.arch == binary.compiler.target.arch:
+        binary.compiler.postlink += [ task.binary ]
+
+    binary.compiler.includes += self.static_incs
+    binary.compiler.defines += ['DT_VIRTUAL_QUERYFILTER']
+
+    if builder.options.opt == '1':
+      binary.compiler.defines += ['RC_DISABLE_ASSERTS']
+
+  def add_sdk_static_lib(self, binary, sdk):
+    for k, v in self.sdk_static.items():
+      if sdk['name'] in k:
+        for task in v:
+          if task.target.arch == binary.compiler.target.arch:
+            binary.compiler.postlink += [task.binary]
+            return
     
   def LibraryBuilder(self, compiler, name):
     binary = compiler.Library(name)
@@ -514,15 +538,31 @@ class ExtensionConfig(object):
     self.AddCxxCompat(binary)
     return self.ConfigureForHL2(context, binary, sdk)
 
+  def HL2SDKConfig(self, project, context, compiler, name, sdk):
+    binary = project.Configure(compiler, name, 
+                               '{0} - {1} {2}'.format(self.tag, sdk['name'], compiler.target.arch))
+    self.ConfigureForHL2(context, binary, sdk)
+    return binary
+
   def HL2ExtConfig(self, project, context, compiler, name, sdk):
     binary = project.Configure(compiler, name,
                                '{0} - {1} {2}'.format(self.tag, sdk['name'], compiler.target.arch))
     self.AddCxxCompat(binary)
+    self.configure_linktimeopt(binary.compiler)
     self.ConfigureForHL2(context, binary, sdk)
     self.ConfigureForExtension(context, binary.compiler)
     self.add_sm_version(binary)
     self.add_ext_version(binary)
+    self.add_static_libs(binary)
+    self.add_sdk_static_lib(binary, sdk)
     return binary
+
+  def ThirdPartyConfig(self, project, compiler, name):
+    binary = project.Configure(compiler, name, '{0} - {1}'.format(self.tag, compiler.target.arch))
+    return binary
+
+  def AddStaticLibraryIncludeDir(self, path):
+    self.static_incs += [path]
 
 if builder.options.breakpadupload == '1' and not 'BREAKPAD_SYMBOL_SERVER' in os.environ:
   raise Exception("--breakpad-upload passed to configure.py but environment variable 'BREAKPAD_SYMBOL_SERVER' isn't set!")
@@ -543,6 +583,18 @@ Extension.ext_version = builder.Build(
 # This will clone the list and each cxx object as we recurse, preventing child
 # scripts from messing up global state.
 builder.targets = builder.CloneableList(Extension.all_targets)
+# For static libs
+builder.sltargets = builder.CloneableList(Extension.all_targets)
+
+builder.Build(
+  'thirdparty/RecastAMBuilder',
+  { 'Extension': Extension }
+)
+
+builder.Build(
+  'SDKStaticAMBuilder',
+  { 'Extension': Extension }
+)
 
 BuildScripts = [
   'AMBuilder',

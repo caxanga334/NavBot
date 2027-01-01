@@ -73,6 +73,18 @@
 			/* Value of the MAX_NAV_TEAMS constant */
 			"NavImport_MaxTeamsConst" "2"
 
+			/* Recast Nav Mesh */
+			"Recast_Cellsize" "4.0"
+			"Recast_Cellheight" "2.0"
+			"Recast_Tilesize" "256.0"
+			"Recast_Maxpolys" "512"
+
+			/* Notes on those parameters:
+			 * Final tile size is cell size multiplied by tile size.
+			 * Bigger tiles needs more polys (Maxpolys) and individual tiles can fail to build due to this.
+			 * If a map contains too many tiles it will run out of bits used to hash tiles and nav mesh gen will fail.
+			*/
+
 			/* NavBot IMovement bot interface parameters
 			 * Default values based from the default view vectors: 
 			 * https://github.com/ValveSoftware/source-sdk-2013/blob/68c8b82fdcb41b8ad5abde9fe1f0654254217b8e/src/game/shared/gamerules.cpp#L47-L61 

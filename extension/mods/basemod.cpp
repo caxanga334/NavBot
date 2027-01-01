@@ -2,14 +2,13 @@
 #include <algorithm>
 #include <filesystem>
 
-#include <extension.h>
 #include <manager.h>
-#include <util/helpers.h>
-#include <util/prediction.h>
-#include <util/sdkcalls.h>
 #include <extplayer.h>
 #include <bot/basebot.h>
+#include <util/prediction.h>
 #include <navmesh/nav_mesh.h>
+#include <rcnav/rc_nav_manager.h>
+#include <rcnav/rc_nav.h>
 #include <server_class.h>
 #include "basemod.h"
 
@@ -133,6 +132,29 @@ CBaseBot* CBaseMod::AllocateBot(edict_t* edict)
 CNavMesh* CBaseMod::NavMeshFactory()
 {
 	return new CNavMesh;
+}
+
+void CBaseMod::CreateNavMeshes(CRCNavmeshManager* manager)
+{
+	auto navmesh = std::make_unique<CRCNavMesh>("default_nav_mesh");
+	
+	rcnav::rcSEAgent agent;
+	agent.hull_width = IMovement::s_playerhull.width;
+	agent.stand_hull_height = IMovement::s_playerhull.stand_height;
+	agent.croach_hull_height = IMovement::s_playerhull.crouch_height;
+	agent.prone_hull_height = IMovement::s_playerhull.prone_height;
+	agent.step_size = 18.0f;
+	agent.max_walkable_slope_angle = 46.0f;
+	agent.radius_mult = 0.4f;
+	agent.walkable_height = agent.stand_hull_height;
+	agent.CalcRadius();
+
+	navmesh->SetAgentInfo(agent);
+	navmesh->SetNavGenParams(CRCNavmeshManager::s_defaultgenparams);
+	if (!manager->RegisterNavMesh(std::move(navmesh)))
+	{
+		smutils->LogError(myself, "Failed to register the default nav mesh!");
+	}
 }
 
 std::optional<int> CBaseMod::GetPlayerResourceEntity()

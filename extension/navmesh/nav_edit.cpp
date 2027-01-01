@@ -30,7 +30,7 @@
 #include <sdkports/sdk_utils.h>
 #include <entities/worldspawn.h>
 #include "Color.h"
-#include <sdkports/sdk_collisionutils.h>
+#include <collisionutils.h>
 #ifdef TERROR
 #include "TerrorShared.h"
 #endif

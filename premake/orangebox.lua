@@ -8,6 +8,7 @@ project "NavBot-ORANGEBOX"
     include_hl2sdk("hl2sdk-orangebox")
     include_sm()
     include_mms()
+    include_thidparty()
 
 	includedirs { 
         "../build/navbot_pch_*/**",
@@ -23,23 +24,6 @@ project "NavBot-ORANGEBOX"
         path.join(Path_SM, "public", "smsdk_ext.cpp"),
 	}
 
-    filter { "system:Windows", "architecture:x86" }
-        links {
-            path.join(Path_HL2SDKROOT, Dir_SDK, "lib", "public", "mathlib.lib"),
-            path.join(Path_HL2SDKROOT, Dir_SDK, "lib", "public", "tier0.lib"),
-            path.join(Path_HL2SDKROOT, Dir_SDK, "lib", "public", "tier1.lib"),
-            path.join(Path_HL2SDKROOT, Dir_SDK, "lib", "public", "vstdlib.lib"),
-        }
-
-    filter { "system:Linux", "architecture:x86" }
-        libdirs {
-            path.join(Path_HL2SDKROOT, Dir_SDK, "lib", "linux")
-        }
-
-        -- libs above do not have the lib prefix, so we need to add it
-        linkoptions {
-            "-l:tier0_i486.so",
-            "-l:vstdlib_i486.so",
-            "-l:mathlib_i486.a",
-            "-l:tier1_i486.a",
-        }
+    sources_thidparty()
+    add_misc_files()
+	common_defines()

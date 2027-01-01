@@ -6,30 +6,22 @@
 // $NoKeywords: $
 //=============================================================================//
 
-#include NAVBOT_PCH_FILE
-
 #if !defined(_STATIC_LINKED) || defined(_SHARED_LIB)
 
-#if SOURCE_ENGINE > SE_DARKMESSIAH
-#include "sdk_collisionutils.h"
+#include "collisionutils.h"
 #include "cmodel.h"
-#include "mathlib/mathlib.h"
-#include "mathlib/vector.h"
-#include "tier0/dbg.h"
-#include <float.h>
-#include "mathlib/vector4d.h"
-#include "trace.h"  
-#else
-#include "sdk_collisionutils.h"
-#include "cmodel.h"
+#if SOURCE_ENGINE <= SE_DARKMESSIAH
 #include "mathlib.h"
 #include "vector.h"
-#include "tier0/dbg.h"
-#include <cfloat>
 #include "vector4d.h"
-#include "trace.h"  
-#endif // SOURCE_ENGINE > SE_DARKMESSIAH
-
+#else
+#include "mathlib/mathlib.h"
+#include "mathlib/vector.h"
+#include "mathlib/vector4d.h"
+#endif // SOURCE_ENGINE <= SE_DARKMESSIAH
+#include "tier0/dbg.h"
+#include <float.h>
+#include "trace.h"
 
 #define UNINIT		-99999.0
 
@@ -549,6 +541,10 @@ bool IsSphereIntersectingCone( const Vector &sphereCenter, float sphereRadius, c
 //-----------------------------------------------------------------------------
 bool IsPointInBox( const Vector& pt, const Vector& boxMin, const Vector& boxMax )
 {
+	Assert( boxMin[0] <= boxMax[0] );
+	Assert( boxMin[1] <= boxMax[1] );
+	Assert( boxMin[2] <= boxMax[2] );
+
 	if ( (pt[0] > boxMax[0]) || (pt[0] < boxMin[0]) )
 		return false;
 	if ( (pt[1] > boxMax[1]) || (pt[1] < boxMin[1]) )
@@ -714,8 +710,8 @@ bool FASTCALL IsBoxIntersectingRay( const Vector& boxMin, const Vector& boxMax,
 	Assert( boxMin[2] <= boxMax[2] );
 
 	// FIXME: Surely there's a faster way
-	float tmin = std::numeric_limits<float>::lowest();
-	float tmax = std::numeric_limits<float>::max();
+	float tmin = -FLT_MAX;
+	float tmax = FLT_MAX;
 
 	for (int i = 0; i < 3; ++i)
 	{
@@ -839,8 +835,8 @@ bool FASTCALL IsBoxIntersectingRay( const Vector& boxMin, const Vector& boxMax,
 	Assert( boxMin[2] <= boxMax[2] );
 
 	// FIXME: Surely there's a faster way
-	float tmin = std::numeric_limits<float>::lowest();
-	float tmax = std::numeric_limits<float>::max();
+	float tmin = -FLT_MAX;
+	float tmax = FLT_MAX;
 
 	for ( int i = 0; i < 3; ++i )
 	{
@@ -1206,6 +1202,86 @@ bool IntersectRayWithBox( const Vector &vecRayStart, const Vector &vecRayDelta,
 	return pTrace->startsolid || (pTrace->t1 < pTrace->t2 && pTrace->t1 >= 0.0f);
 }
 
+#if SOURCE_ENGINE <= SE_DARKMESSIAH
+
+//-----------------------------------------------------------------------------
+// Intersects a ray against a box
+//-----------------------------------------------------------------------------
+bool IntersectRayWithBox( const Ray_t &ray, const Vector &boxMins, const Vector &boxMaxs, 
+						 float flTolerance, CBaseTrace *pTrace )
+{
+	Vector vecExpandedMins = boxMins;
+	Vector vecExpandedMaxs = boxMaxs;
+
+	if ( !ray.m_IsRay )
+	{
+		vecExpandedMins -= ray.m_Extents;
+		vecExpandedMaxs += ray.m_Extents;
+	}
+
+	bool bIntersects = IntersectRayWithBox( ray.m_Start, ray.m_Delta, vecExpandedMins, vecExpandedMaxs, flTolerance, pTrace );
+
+	if ( !ray.m_IsRay )
+	{
+		pTrace->startpos += ray.m_StartOffset;
+		pTrace->endpos += ray.m_StartOffset;
+	}
+
+	return bIntersects;
+}
+
+//-----------------------------------------------------------------------------
+// Intersects a ray against a box
+//-----------------------------------------------------------------------------
+bool IntersectRayWithBox( const Vector &vecRayStart, const Vector &vecRayDelta, 
+	const Vector &boxMins, const Vector &boxMaxs, float flTolerance, CBaseTrace *pTrace )
+{
+	Collision_ClearTrace( vecRayStart, vecRayDelta, pTrace );
+
+	BoxTraceInfo_t trace;
+
+	if ( IntersectRayWithBox( vecRayStart, vecRayDelta, boxMins, boxMaxs, flTolerance, &trace ) )
+	{
+		pTrace->startsolid = trace.startsolid;
+		if (trace.t1 < trace.t2 && trace.t1 >= 0.0f)
+		{
+			pTrace->fraction = trace.t1;
+			VectorMA( pTrace->startpos, trace.t1, vecRayDelta, pTrace->endpos );
+			pTrace->contents = CONTENTS_SOLID;
+			pTrace->plane.normal = vec3_origin;
+			if ( trace.hitside >= 3 )
+			{
+				trace.hitside -= 3;
+				pTrace->plane.dist = boxMaxs[trace.hitside];
+				pTrace->plane.normal[trace.hitside] = 1.0f;
+				pTrace->plane.type = trace.hitside;
+			}
+			else
+			{
+				pTrace->plane.dist = -boxMins[trace.hitside];
+				pTrace->plane.normal[trace.hitside] = -1.0f;
+				pTrace->plane.type = trace.hitside;
+			}
+			return true;
+		}
+
+		if ( pTrace->startsolid )
+		{
+			pTrace->allsolid = (trace.t2 <= 0.0f) || (trace.t2 >= 1.0f);
+			pTrace->fraction = 0;
+			pTrace->endpos = pTrace->startpos;
+			pTrace->contents = CONTENTS_SOLID;
+			pTrace->plane.dist = pTrace->startpos[0];
+			pTrace->plane.normal.Init( 1.0f, 0.0f, 0.0f );
+			pTrace->plane.type = 0;
+			return true;
+		}
+	}
+
+	return false;
+}
+
+#endif // SOURCE_ENGINE <= SE_DARKMESSIAH
 
 //-----------------------------------------------------------------------------
 // Intersects a ray against a box
@@ -1336,9 +1412,9 @@ bool IntersectRayWithOBB( const Vector &vecRayStart, const Vector &vecRayDelta,
 	for ( int j = 0; j < 3; j++ )
 	{
 		extent[j] = vecRayDelta.x * matOBBToWorld[0][j] + vecRayDelta.y * matOBBToWorld[1][j] +	vecRayDelta.z * matOBBToWorld[2][j];
-		uextent[j] = std::abs(extent[j]);
+		uextent[j] = fabsf(extent[j]);
 		float coord = segmentCenter.x * matOBBToWorld[0][j] + segmentCenter.y * matOBBToWorld[1][j] +	segmentCenter.z * matOBBToWorld[2][j];
-		coord = std::abs(coord);
+		coord = fabsf(coord);
 
 		if ( coord > (vecBoxExtents[j] + uextent[j]) )
 			return false;
@@ -1348,19 +1424,19 @@ bool IntersectRayWithOBB( const Vector &vecRayStart, const Vector &vecRayDelta,
 	float tmp, cextent;
 	Vector cross = vecRayDelta.Cross( segmentCenter );
 	cextent = cross.x * matOBBToWorld[0][0] + cross.y * matOBBToWorld[1][0] + cross.z * matOBBToWorld[2][0];
-	cextent = std::abs(cextent);
+	cextent = fabsf(cextent);
 	tmp = vecBoxExtents[1]*uextent[2] + vecBoxExtents[2]*uextent[1];
 	if ( cextent > tmp )
 		return false;
 
 	cextent = cross.x * matOBBToWorld[0][1] + cross.y * matOBBToWorld[1][1] + cross.z * matOBBToWorld[2][1];
-	cextent = std::abs(cextent);
+	cextent = fabsf(cextent);
 	tmp = vecBoxExtents[0]*uextent[2] + vecBoxExtents[2]*uextent[0];
 	if ( cextent > tmp )
 		return false;
 
 	cextent = cross.x * matOBBToWorld[0][2] + cross.y * matOBBToWorld[1][2] + cross.z * matOBBToWorld[2][2];
-	cextent = std::abs(cextent);
+	cextent = fabsf(cextent);
 	tmp = vecBoxExtents[0]*uextent[1] + vecBoxExtents[1]*uextent[0];
 	if ( cextent > tmp )
 		return false;
@@ -2017,7 +2093,7 @@ QuadBarycentricRetval_t PointInQuadToBarycentric( const Vector &v1, const Vector
 			return BARY_QUADRATIC_NEGATIVE_DISCRIMINANT;
 		}
 
-		double quad = std::sqrt( discriminant );
+		double quad = sqrt( discriminant );
 		double QPlus = ( negB + quad ) / ( 2.0f * A );
 		double QMinus = ( negB - quad ) / ( 2.0f * A );
 

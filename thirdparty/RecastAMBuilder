@@ -1,0 +1,47 @@
+# vim: set sts=2 ts=8 sw=2 tw=99 et ft=python:
+import os, pathlib
+
+projectName = 'recast'
+
+sourceFiles = [
+]
+
+includeDirs = [
+]
+
+def AddSourceFiles(directory):
+  p = pathlib.Path(builder.currentSourcePath) / pathlib.Path(directory)
+  files = p.glob('**/*.cpp')
+
+  for f in files:
+    sourceFiles.append(str(f))
+
+AddSourceFiles('recastnavigation/DebugUtils/Source')
+AddSourceFiles('recastnavigation/Detour/Source')
+AddSourceFiles('recastnavigation/DetourTileCache/Source')
+AddSourceFiles('recastnavigation/Recast/Source')
+
+includeDirs += [
+  os.path.join(builder.currentSourcePath, 'recastnavigation', 'DebugUtils', 'Include'),
+  os.path.join(builder.currentSourcePath, 'recastnavigation', 'Detour', 'Include'),
+  os.path.join(builder.currentSourcePath, 'recastnavigation', 'DetourTileCache', 'Include'),
+  os.path.join(builder.currentSourcePath, 'recastnavigation', 'Recast', 'Include')
+]
+
+project = builder.StaticLibraryProject(projectName)
+project.sources += sourceFiles
+
+for path in includeDirs:
+  Extension.AddStaticLibraryIncludeDir(path)
+
+for cxx in builder.sltargets:
+  binary = Extension.ThirdPartyConfig(project, cxx, projectName)
+
+  binary.compiler.includes += includeDirs
+
+  if builder.options.opt == '1':
+    binary.compiler.defines += ['RC_DISABLE_ASSERTS']
+
+  binary.compiler.defines += ['DT_VIRTUAL_QUERYFILTER']
+
+Extension.static_libs += builder.Add(project)

@@ -105,7 +105,7 @@ bool WeaponEntityProperty::TestCondition(CBaseEntity* player, CBaseEntity* weapo
 			return false;
 		}
 	}
-	catch (const std::bad_any_cast& ex)
+	catch ([[maybe_unused]] const std::bad_any_cast& ex)
 	{
 #ifdef EXT_DEBUG
 		META_CONPRINTF("[NavBot] WeaponEntityProperty::TestCondition C++ Exception! %s \n", ex.what());

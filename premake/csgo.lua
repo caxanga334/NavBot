@@ -8,6 +8,7 @@ project "NavBot-CSGO"
     include_hl2sdk("hl2sdk-csgo")
     include_sm()
     include_mms()
+    include_thidparty()
 
 	includedirs { 
         "../build/navbot_pch_*/**",
@@ -22,6 +23,10 @@ project "NavBot-CSGO"
         "../build/includes/**.h",
         path.join(Path_SM, "public", "smsdk_ext.cpp"),
 	}
+
+    sources_thidparty()
+    add_misc_files()
+	common_defines()
 
     filter {}
         defines { "_GLIBCXX_USE_CXX11_ABI=0" }

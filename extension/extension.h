@@ -380,6 +380,7 @@ extern IServerTools* servertools;
 extern IServerPluginHelpers* serverpluginhelpers;
 extern IStaticPropMgrServer* staticpropmgr;
 extern ISpatialPartition* partition;
+extern IPhysicsCollision* physicscollision;
 extern CBaseEntityList* g_EntList;
 
 extern IBinTools* g_pBinTools;

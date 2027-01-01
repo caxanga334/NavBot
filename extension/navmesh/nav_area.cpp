@@ -33,7 +33,7 @@
 #include "nav_avoidance_obstacle.h"
 #include "nav_waypoint.h"
 #include <Color.h>
-#include <sdkports/sdk_collisionutils.h>
+#include <collisionutils.h>
 #include <tier1/checksum_crc.h>
 
 #if SOURCE_ENGINE <= SE_DARKMESSIAH

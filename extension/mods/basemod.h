@@ -20,6 +20,7 @@ class CBaseBot;
 class ExtModLoader;
 class CConCommandArgs;
 class CKnownEntity;
+class CRCNavmeshManager;
 
 // Base game mod class
 class CBaseMod : public CEventListenerHelper
@@ -96,6 +97,11 @@ public:
 	bool HasFallbackModFolder() const { return !m_modFallbackFolder.empty(); }
 	// Allocates the nav mesh class used by the mod
 	virtual CNavMesh* NavMeshFactory();
+	/**
+	 * @brief Called to create the recast nav meshes used by the mod.
+	 * @param manager Pointer to the nav mesh manager.
+	 */
+	virtual void CreateNavMeshes(CRCNavmeshManager* manager);
 	// Returns the entity index of the player resource/manager entity.
 	virtual std::optional<int> GetPlayerResourceEntity();
 	// A round has started

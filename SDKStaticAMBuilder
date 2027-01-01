@@ -1,0 +1,90 @@
+# vim: set sts=2 ts=8 sw=2 tw=99 et ft=python:
+import os, pathlib
+
+projectName = 'sdkstatic'
+
+includeDirs = [
+]
+
+def AddSourceFiles(directory, pattern):
+  list = []
+  p = pathlib.Path(builder.currentSourcePath) / pathlib.Path(directory)
+  files = p.glob(pattern)
+
+  for f in files:
+    list.append(str(f))
+
+  return list
+
+def AddSingleFile(list, path):
+  if not path.exists():
+    return
+
+  if not path.is_file():
+    return
+
+  list += [str(path)]
+
+shared_defines = [
+  'NO_HOOK_MALLOC',
+  'NO_MALLOC_OVERRIDE'
+]
+
+sdkfilespath = pathlib.Path(builder.currentSourcePath)
+sdkfilespath =  sdkfilespath / 'thirdparty/sourcesdk'
+
+Extension.AddStaticLibraryIncludeDir(str(sdkfilespath))
+
+for sdk_name in Extension.sdks:
+  sdk = Extension.sdks[sdk_name]
+  if sdk['name'] in ['mock']:
+    continue
+
+  for cxx in builder.sltargets:
+    if not cxx.target.arch in sdk['platforms'][cxx.target.platform]:
+      continue
+
+    project = builder.StaticLibraryProject(projectName)
+    binary = Extension.HL2SDKConfig(project, builder, cxx, projectName + '_' + sdk['name'], sdk)
+    sdk_path = pathlib.Path(sdk['path'])
+    sdk_source_folder = sdkfilespath / pathlib.Path(sdk['name'])
+
+    # If the per SDK branch folder exists, add all CPP files inside it to the sources
+    if sdk_source_folder.exists() and sdk_source_folder.is_dir():
+      binary.sources += AddSourceFiles('thirdparty/sourcesdk/' + sdk['name'], '*.cpp')
+
+    # Don't duplicate defines
+    # for define in shared_defines:
+    #   if define not in binary.compiler.defines:
+    #     binary.compiler.defines += [define]
+
+    # File from the Source SDK being stored locally
+    binary.sources += AddSourceFiles('thirdparty/sourcesdk', '*.cpp')
+
+    binary.sources += [
+      str(sdk_path / 'public/builddisp.cpp'),
+      # str(sdk_path / 'public/collisionutils.cpp'),
+      str(sdk_path / 'public/disp_common.cpp'),
+      str(sdk_path / 'public/disp_powerinfo.cpp'),
+      # str(sdk_path / 'public/dispcoll.cpp'),
+      # str(sdk_path / 'public/dispcoll_common.cpp'),
+    ]
+
+    if sdk['name'] in ['tf2', 'hl2dm', 'css', 'dods']:
+      binary.compiler.defines += ['_7ZIP_ST', '_LZMA_PROB32']
+      binary.sources += [
+        str(sdk_path / 'utils/lzma/lzma.cpp'),
+        str(sdk_path / 'utils/lzma/C/LzmaEnc.c'),
+        str(sdk_path / 'utils/lzma/C/LzmaDec.c'),
+        str(sdk_path / 'utils/lzma/C/LzFind.c'),
+        # str(sdk_path / 'utils/lzma/C/LzFindMt.c'),
+      ]
+
+    if sdk['name'] in ['episode1']:
+      binary.sources += [
+        str(sdk_path / 'public/polyhedron.cpp'),
+      ]
+
+    Extension.sdk_static[sdk['name']] = builder.Add(project)
+
+

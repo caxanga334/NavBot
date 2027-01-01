@@ -29,6 +29,7 @@ namespace NDebugOverlay
 	void	EntityBounds(CBaseEntity* pEntity, int r, int g, int b, int a, float flDuration);
 	void	Line( const Vector &origin, const Vector &target, int r, int g, int b, bool noDepthTest, float flDuration );
 	void	Triangle( const Vector &p1, const Vector &p2, const Vector &p3, int r, int g, int b, int a, bool noDepthTest, float duration );
+	void	TriangleRestricted(const Vector& p1, const Vector& p2, const Vector& p3, int r, int g, int b, int a, bool noDepthTest, float duration, const float maxrange);
 	void	EntityText( int entityID, int text_offset, const char *text, float flDuration, int r = 255, int g = 255, int b = 255, int a = 255);
 	void	EntityTextAtPosition( const Vector &origin, int text_offset, const char *text, float flDuration, int r = 255, int g = 255, int b = 255, int a = 255);
 	void	Grid( const Vector &vPosition );
@@ -52,6 +53,7 @@ namespace NDebugOverlay
 	void	Circle( const Vector &position, const QAngle &angles, float radius, int r, int g, int b, int a, bool bNoDepthTest, float flDuration );
 	void	Circle( const Vector &position, const Vector &xAxis, const Vector &yAxis, float radius, int r, int g, int b, int a, bool bNoDepthTest, float flDuration );
 	void	Sphere( const Vector &position, const QAngle &angles, float radius, int r, int g, int b, int a, bool bNoDepthTest, float flDuration );
+	void	LineAlphaRestricted(const Vector& start, const Vector& dest, int r, int g, int b, int a, bool noDepthTest, float duration, const float maxrange);
 };
 
 #endif // DEBUGOVERLAY_SHARED_H

@@ -12,7 +12,7 @@
 #include "sdk_utils.h"
 #include <extplayer.h>
 
-#define	MAX_OVERLAY_DIST_SQR	90000000
+constexpr auto MAX_OVERLAY_DIST_SQR = 4096 * 4096; // was 90000000
 
 //-----------------------------------------------------------------------------
 // Purpose: Local player on the server or client
@@ -161,6 +161,30 @@ void NDebugOverlay::Triangle( const Vector &p1, const Vector &p2, const Vector &
 	{
 		debugoverlay->AddTriangleOverlay( p1, p2, p3, r, g, b, a, noDepthTest, duration );
 	}
+}
+
+void NDebugOverlay::TriangleRestricted(const Vector& p1, const Vector& p2, const Vector& p3, int r, int g, int b, int a, bool noDepthTest, float duration, const float maxrange)
+{
+	CBaseExtPlayer* host = extmanager->GetListenServerHost();
+
+	if (!host) { return; }
+
+	Vector origin = host->GetAbsOrigin();
+	const float mr = maxrange * maxrange;
+
+	// Clip triangles that are far away
+	Vector to1 = p1 - origin;
+	Vector to2 = p2 - origin;
+	Vector to3 = p3 - origin;
+
+	if ((to1.LengthSqr() > mr) &&
+		(to2.LengthSqr() > mr) &&
+		(to3.LengthSqr() > mr))
+	{
+		return;
+	}
+
+	Triangle(p1, p2, p3, r, g, b, a, noDepthTest, duration);
 }
 
 //-----------------------------------------------------------------------------
@@ -714,4 +738,35 @@ void NDebugOverlay::Sphere( const Vector &position, const QAngle &angles, float 
 	Circle( position, xAxis, yAxis, radius, r, g, b, a, bNoDepthTest, flDuration );	// xy plane
 	Circle( position, yAxis, zAxis, radius, r, g, b, a, bNoDepthTest, flDuration );	// yz plane
 	Circle( position, xAxis, zAxis, radius, r, g, b, a, bNoDepthTest, flDuration );	// xz plane
+}
+
+void NDebugOverlay::LineAlphaRestricted(const Vector& start, const Vector& dest, int r, int g, int b, [[maybe_unused]] int a, bool noDepthTest, float duration, const float maxrange)
+{
+	CBaseExtPlayer* host = extmanager->GetListenServerHost();
+
+	if (!host) { return; }
+
+	Vector origin = host->GetAbsOrigin();
+	const float mr = maxrange * maxrange;
+	Vector to = start - origin;
+
+	if ((to.LengthSqr() > mr))
+	{
+		return;
+	}
+
+	Vector clientForward;
+	host->EyeVectors(&clientForward);
+	float dot = DotProduct(clientForward, to);
+
+	if (dot < 0.0f)
+		return;
+
+#if SOURCE_ENGINE > SE_DARKMESSIAH
+	debugoverlay->AddLineOverlayAlpha(start, dest, r, g, b, a, noDepthTest, duration);
+#else
+	debugoverlay->AddLineOverlay(start, dest, r, g, b, noDepthTest, duration);
+#endif // SOURCE_ENGINE > SE_DARKMESSIAH
+
+	
 }

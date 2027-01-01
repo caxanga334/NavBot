@@ -17,7 +17,7 @@
 #include "nav_area.h"
 #include <eiface.h>
 #include <iplayerinfo.h>
-#include <sdkports/sdk_collisionutils.h>
+#include <collisionutils.h>
 
 // the global singleton interface
 extern CNavMesh *TheNavMesh;

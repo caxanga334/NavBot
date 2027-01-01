@@ -64,6 +64,7 @@ pch_sources_shared = [
   'charconv',
   'string',
   'string_view',
+  'span',
   'cmath',
   'ctime',
   'chrono',

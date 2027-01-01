@@ -49,3 +49,36 @@ function include_mms()
         p,
     }
 end
+
+function include_thidparty()
+    includedirs {
+        "../thirdparty/recastnavigation/DebugUtils/Include",
+        "../thirdparty/recastnavigation/Detour/Include",
+        "../thirdparty/recastnavigation/DetourTileCache/Include",
+        "../thirdparty/recastnavigation/Recast/Include",
+    }
+end
+
+function sources_thidparty()
+	files {
+        "../thirdparty/recastnavigation/DebugUtils/**.cpp",
+        "../thirdparty/recastnavigation/Detour/**.cpp",
+        "../thirdparty/recastnavigation/DetourTileCache/**.cpp",
+        "../thirdparty/recastnavigation/Recast/**.cpp",
+        "../thirdparty/sourcesdk/**.cpp",
+	}
+end
+
+function add_misc_files()
+	files {
+        "../configs/**.cfg",
+        "../gamedata/navbot.games/*.txt",
+        "../scripting/**.inc",
+	}
+end
+
+function common_defines()
+    -- reset filter    
+    filter {}
+        defines { "DT_VIRTUAL_QUERYFILTER" }
+end
